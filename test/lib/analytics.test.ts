@@ -5,10 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 import AuthStatus from "../../src/commands/auth/status.js";
 import Health from "../../src/commands/health.js";
 import {
+  agentOf,
   flagNames,
   identify,
+  installMethod,
   resetAnonymousId,
   sendAnalytics,
+  targetOf,
   track,
 } from "../../src/lib/analytics.js";
 import { type Api, BaseCommand } from "../../src/lib/base-command.js";
@@ -97,7 +100,7 @@ describe("analytics", () => {
     const file = readJson(join(dirname(env.MEILI_CONFIG as string), "analytics.json"));
     expect(file).toEqual({ anonymousId: batches[0]?.batch[0]?.distinct_id });
     expect(batches[1]?.batch[0]?.distinct_id).toBe(batches[0]?.batch[0]?.distinct_id);
-    expect(first.stderr).toContain("To turn it off, set MEILI_NO_ANALYTICS=true.");
+    expect(first.stderr).toContain("https://github.com/meilisearch/cli#analytics");
     expect(second.stderr).toBe("");
   });
 
@@ -262,6 +265,75 @@ describe("analytics", () => {
     const batches = posthog();
     await sendAnalytics(analyticsEnv(), { cli_version: "1.0.0" });
     expect(batches).toEqual([]);
+  });
+
+  it.each([
+    [["index", "list", "--limitt", "3"], "unknown_flag", "limit"],
+    [["index", "list", "--zzz", "3"], "unknown_flag", undefined],
+    [["index", "list", "--limit", "twelve"], "invalid_value", "limit"],
+    [["index", "delete", "--id", "movies"], "missing_flag", "yes"],
+    [["document", "add", "--index", "m", "--file", "a", "--data", "{}"], "flag_conflict", "file"],
+    [["search", "--index", "m", "--project", "prod"], "other", undefined],
+  ])(
+    "says what the usage error of %j is about, never what was typed",
+    async (argv, reason, flag) => {
+      const batches = posthog();
+      await runCli([...argv, ...health], { env: analyticsEnv() });
+
+      const properties = batches[0]?.batch[0]?.properties;
+      expect(properties).toMatchObject({ error_code: "cli_usage", usage_reason: reason });
+      expect(properties?.usage_flag).toBe(flag);
+      expect(JSON.stringify(batches)).not.toMatch(/limitt|zzz|twelve|movies/);
+    },
+  );
+
+  it("sends the kind of instance and how meili was installed, never the URL", async () => {
+    const url = "https://ms-abc.sfo.meilisearch.io";
+    server.use(meilisearchHandlers.health(url));
+    const batches = posthog();
+    await runCommand(Health, ["--project-url", url], { env: analyticsEnv() });
+
+    expect(batches[0]?.batch[0]?.properties).toMatchObject({
+      target: "cloud",
+      install_method: "other",
+    });
+    expect(JSON.stringify(batches)).not.toContain("ms-abc");
+  });
+
+  it.each([
+    [MEILISEARCH_URL, "other"],
+    ["http://localhost:7700", "local"],
+    ["http://127.0.0.1:7700", "local"],
+    ["http://[::1]:7700", "local"],
+    ["http://host.docker.internal:7700", "local"],
+    ["http://192.168.1.20:7700", "other"],
+  ])("knows %s as %s", (url, target) => {
+    expect(targetOf(url)).toBe(target);
+  });
+
+  it.each<[Record<string, string>, string | undefined]>([
+    [{}, undefined],
+    [{ AI_AGENT: "claude-code_2-1-309_agent" }, "claude-code"],
+    [{ AI_AGENT: "github-copilot-cli" }, "github-copilot"],
+    [{ AI_AGENT: "my-own-agent" }, "other"],
+    [{ AI_AGENT: "codex", CLAUDECODE: "1" }, "codex"],
+    [{ CLAUDECODE: "1" }, "claude-code"],
+    [{ CURSOR_EXTENSION_HOST_ROLE: "agent-exec" }, "cursor-cli"],
+    [{ OPENCODE: "0" }, undefined],
+  ])("names the agent of %o by a fixed id", (env, agent) => {
+    expect(agentOf(env)).toBe(agent);
+  });
+
+  it.each([
+    ["/Users/me/cli", "other"],
+    ["/opt/homebrew/Cellar/meili/1.0.0/libexec/lib/node_modules/@meilisearch/cli", "brew"],
+    ["/Users/me/.npm/_npx/9a/node_modules/@meilisearch/cli", "npx"],
+    ["/Users/me/Library/Caches/pnpm/dlx/4f/node_modules/@meilisearch/cli", "pnpm"],
+    ["/usr/local/lib/node_modules/@meilisearch/cli", "npm"],
+    ["C:\\npm\\node_modules\\@meilisearch\\cli", "npm"],
+    [dirname(dirname(process.execPath)), "archive"],
+  ])("reads how the CLI in %s was installed", (root, method) => {
+    expect(installMethod(root)).toBe(method);
   });
 
   it("names only the flags the command declares", () => {

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { Config, flush, run, toConfiguredId } from "@oclif/core";
-import { sendAnalytics, track } from "../dist/lib/analytics.js";
+import { installMethod, sendAnalytics, track } from "../dist/lib/analytics.js";
 import { outputOptions } from "../dist/lib/config.js";
 import { handleFatalError, unknownCommand } from "../dist/lib/errors.js";
 import { setOutputMode } from "../dist/lib/output.js";
@@ -22,4 +22,7 @@ try {
   if (unknown !== undefined) track("cli_command_not_found", unknown);
 }
 // A help or an unknown command runs no command, so no `BaseCommand` sent its event.
-await sendAnalytics(process.env, { cli_version: config.version });
+await sendAnalytics(process.env, {
+  cli_version: config.version,
+  install_method: installMethod(config.root),
+});

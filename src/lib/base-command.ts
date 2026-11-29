@@ -6,7 +6,7 @@
  */
 import { Command, Errors, Flags, type Interfaces } from "@oclif/core";
 import type { EnqueuedTask, Meilisearch, Task } from "meilisearch";
-import { flagNames, sendAnalytics, track } from "./analytics.js";
+import { flagNames, installMethod, sendAnalytics, targetOf, track } from "./analytics.js";
 import { createManagementClient, type ManagementClient } from "./clients/management.js";
 import { createMeilisearchClient } from "./clients/meilisearch.js";
 import { installHttpTrace } from "./clients/trace.js";
@@ -25,6 +25,7 @@ import {
   EXIT_CODES,
   MeiliCliError,
   toRenderedError,
+  usageError,
   writeError,
   writeNotice,
   writeWarning,
@@ -276,6 +277,7 @@ export abstract class BaseCommand extends Command {
         },
         () => this.configFile(),
       );
+      this.target = targetOf(connection.url);
       this.meilisearch = this.meilisearchClient(connection.url, connection.apiKey);
       return;
     }
@@ -311,6 +313,8 @@ export abstract class BaseCommand extends Command {
   private readonly startedAt = performance.now();
   /** The code the command exits with, kept for its `cli_command_run` event. */
   private exitCode = 0;
+  /** The kind of instance the connection flags name, kept for the same event. */
+  private target?: ReturnType<typeof targetOf>;
 
   override exit(code = 0): never {
     this.exitCode = code;
@@ -333,15 +337,22 @@ export abstract class BaseCommand extends Command {
   private async sendUsage(error: Error | undefined): Promise<void> {
     const failed =
       error !== undefined && !(error instanceof Errors.ExitError) && !isPromptExit(error);
+    const declared = { ...this.ctor.baseFlags, ...this.ctor.flags };
+    const errorCode = failed ? toRenderedError(error).body.code : undefined;
+    const usage = errorCode === "cli_usage" ? usageError(error, Object.keys(declared)) : undefined;
     track("cli_command_run", {
-      flags: flagNames(this.argv, { ...this.ctor.baseFlags, ...this.ctor.flags }),
+      flags: flagNames(this.argv, declared),
       exit_code: this.exitCode,
-      error_code: failed ? toRenderedError(error).body.code : undefined,
+      error_code: errorCode,
+      usage_reason: usage?.reason,
+      usage_flag: usage?.flag,
+      target: this.target,
       duration_ms: Math.round(performance.now() - this.startedAt),
     });
     await sendAnalytics(this.env, {
       command: this.id?.replaceAll(":", " "),
       cli_version: this.config.version,
+      install_method: installMethod(this.config.root),
     });
   }
 

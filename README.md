@@ -97,6 +97,8 @@ meili schema --command "index list" # one command in full, as JSON
 
 ## Analytics
 
-`meili` sends anonymous usage data to Meilisearch: the commands you run, the names of their flags, their errors, the command `meili` suggests when you type one that does not exist, the commands whose help you read, and in `meili teleport` the options you choose. It never sends the values of the flags, your data or your keys. After `meili auth login`, the events are linked to your Meilisearch Cloud account. To turn it off, set `MEILI_NO_ANALYTICS=true`. `DO_NOT_TRACK=1` works too, and nothing is sent in CI. The details are in [`docs/contract/config.md`](docs/contract/config.md#analytics).
+`meili` sends anonymous usage data to Meilisearch, only to improve the CLI. It sends the commands you run, the names of their flags, their errors, the cause of a usage error and the flag it is about, the command `meili` suggests when you type one that does not exist, the commands whose help you read, and in `meili teleport` the options you choose. It also sends the coding agent that runs `meili`, how `meili` was installed, and whether the Meilisearch instance is local, on Meilisearch Cloud or elsewhere. It never sends the values of the flags, URLs, your data or your keys. After `meili auth login`, the events are linked to your Meilisearch Cloud account. The details are in [`docs/contract/config.md`](docs/contract/config.md#analytics).
+
+To turn it off, set `MEILI_NO_ANALYTICS=true` in your shell profile, for example `export MEILI_NO_ANALYTICS=true` in `~/.bashrc` or `~/.zshrc`, or `set -Ux MEILI_NO_ANALYTICS true` in fish. `DO_NOT_TRACK=1` works too. Nothing is sent in CI.
 
 To contribute, read [`CONTRIBUTING.md`](CONTRIBUTING.md). [MIT](LICENSE).
