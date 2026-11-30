@@ -298,6 +298,43 @@ function closestTo(
   return closest === undefined ? { reason: "none" } : { reason: "typo", suggestion: closest };
 }
 
+/**
+ * What a usage error of a command is about, for its usage event (ADR 0024).
+ * `flag` is a flag the command declares, never what was typed: for an unknown
+ * flag, the declared one closest to it. `other` is a check of the command itself.
+ */
+export interface UsageError {
+  reason: "unknown_flag" | "missing_flag" | "invalid_value" | "flag_conflict" | "other";
+  flag: string | undefined;
+}
+
+/**
+ * oclif's own messages, which name the flag: oclif exports none of its parse
+ * errors. The messages that start with the flag come first, because a value
+ * the message quotes can hold the words of another one.
+ */
+const USAGE_MESSAGES: Array<[UsageError["reason"], RegExp]> = [
+  ["unknown_flag", /^Nonexistent flags?: (-[^\s,=]*)/],
+  ["invalid_value", /^(?:Parsing|Expected|Flag) --([\w-]+)/],
+  ["missing_flag", /Missing required flag ([\w-]+)/],
+  ["flag_conflict", /when using --([\w-]+)/],
+];
+
+export function usageError(error: unknown, flagNames: readonly string[]): UsageError {
+  if (!(error instanceof Errors.CLIError)) return { reason: "other", flag: undefined };
+  const message = stripVTControlCharacters(error.message);
+  for (const [reason, pattern] of USAGE_MESSAGES) {
+    const name = message.match(pattern)?.[1];
+    if (name === undefined) continue;
+    // Only a declared name leaves the machine, whatever a future message of oclif holds.
+    if (reason !== "unknown_flag")
+      return { reason, flag: flagNames.includes(name) ? name : undefined };
+    const suggestion = name.startsWith("--") ? closest(name.slice(2), flagNames) : undefined;
+    return { reason, flag: suggestion?.name };
+  }
+  return { reason: "other", flag: undefined };
+}
+
 function usageHint(unknown: UnknownCommand | undefined): string {
   if (unknown === undefined || unknown.reason === "none") {
     return "Run `meili --help` or `meili <command> --help` to see the usage.";
@@ -334,17 +371,30 @@ export function closestCommand(
     .split(" ")
     .map((word) => (oneItem && word === "get" ? "view" : (SYNONYMS[word] ?? word)));
   const variants = new Set([typed, words.join(" "), [...words].reverse().join(" "), ...words]);
-  let best: { id: string; distance: number } | undefined;
+  let best: Closest | undefined;
   for (const variant of variants) {
-    const tolerance = Math.max(2, Math.floor(variant.length / 3));
-    for (const id of commandIds) {
-      const distance = editDistance(variant, id);
-      if (distance <= tolerance && (best === undefined || distance < best.distance)) {
-        best = { id, distance };
-      }
+    const match = closest(variant, commandIds);
+    if (match !== undefined && (best === undefined || match.distance < best.distance)) best = match;
+  }
+  return best?.name;
+}
+
+interface Closest {
+  name: string;
+  distance: number;
+}
+
+/** The name closest to what was typed, when it is close enough to be a typo. */
+function closest(typed: string, names: readonly string[]): Closest | undefined {
+  const tolerance = Math.max(2, Math.floor(typed.length / 3));
+  let best: Closest | undefined;
+  for (const name of names) {
+    const distance = editDistance(typed, name);
+    if (distance <= tolerance && (best === undefined || distance < best.distance)) {
+      best = { name, distance };
     }
   }
-  return best?.id;
+  return best;
 }
 
 /** Levenshtein distance. */

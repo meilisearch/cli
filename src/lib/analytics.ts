@@ -4,7 +4,7 @@
  * when the command ends, through `clients/analytics.ts`.
  */
 import { randomUUID } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { type AnalyticsEvent, sendEvents } from "./clients/analytics.js";
 import {
@@ -20,7 +20,7 @@ import { isRecord, writeNotice } from "./errors.js";
 import { credentialsFilePath, readCredentialsFile } from "./session.js";
 
 const NOTICE =
-  "meili sends anonymous usage data to Meilisearch: the commands you run, the names of their flags, and their errors. Never the values of the flags, your data or your keys. To turn it off, set MEILI_NO_ANALYTICS=true.";
+  "meili sends anonymous usage data to Meilisearch, to improve the CLI. What is sent, and how to turn it off: https://github.com/meilisearch/cli#analytics";
 
 const collected: Array<Omit<AnalyticsEvent, "distinct_id">> = [];
 
@@ -111,6 +111,68 @@ export function resetAnonymousId(env: Env): void {
   }
 }
 
+/**
+ * The agents of `@vercel/detect-agent` 1.2.7, in its order: the first that the
+ * environment names runs the CLI. An empty variable names none.
+ */
+const AGENTS: Array<[string, (env: Env) => unknown]> = [
+  ["cursor", (env) => env.CURSOR_TRACE_ID],
+  ["cursor-cli", (env) => env.CURSOR_AGENT || env.CURSOR_EXTENSION_HOST_ROLE === "agent-exec"],
+  ["gemini", (env) => env.GEMINI_CLI],
+  ["codex", (env) => env.CODEX_SANDBOX || env.CODEX_CI || env.CODEX_THREAD_ID],
+  ["antigravity", (env) => env.ANTIGRAVITY_AGENT],
+  ["augment", (env) => env.AUGMENT_AGENT],
+  ["opencode", (env) => env.OPENCODE === "1" || env.OPENCODE_CLIENT],
+  ["claude-code", (env) => env.CLAUDECODE || env.CLAUDE_CODE],
+  ["replit", (env) => env.REPL_ID],
+  [
+    "github-copilot",
+    (env) => env.COPILOT_MODEL || env.COPILOT_ALLOW_ALL || env.COPILOT_GITHUB_TOKEN,
+  ],
+  ["devin", () => existsSync("/opt/.devin")],
+];
+
+/**
+ * The coding agent that runs the CLI, by one of the ids above. `AI_AGENT`, a
+ * name any agent can set, comes first: `claude-code_2-1-309_agent` is the
+ * name, its version and its mode. A name not in the list is `other`, so that
+ * free text is never sent.
+ */
+export function agentOf(env: Env): string | undefined {
+  const named = nonEmpty(env.AI_AGENT)?.trim().split("_")[0];
+  if (named !== undefined) {
+    if (named === "github-copilot-cli") return "github-copilot";
+    return AGENTS.some(([id]) => id === named) ? named : "other";
+  }
+  return AGENTS.find(([, detect]) => detect(env))?.[0];
+}
+
+/** How the CLI at `root`, oclif's `config.root`, was installed (ADR 0017). */
+export function installMethod(root: string): string {
+  // An archive brings its own Node, inside the CLI's folder.
+  if (process.execPath.startsWith(join(root, "/"))) return "archive";
+  const path = root.replaceAll("\\", "/");
+  if (path.includes("/Cellar/")) return "brew";
+  if (path.includes("/_npx/")) return "npx";
+  if (path.includes("/dlx/")) return "pnpm";
+  if (path.endsWith("/node_modules/@meilisearch/cli")) return "npm";
+  return "other";
+}
+
+/** The kind of Meilisearch instance a URL names, never the URL. */
+export function targetOf(url: string): "local" | "cloud" | "other" {
+  const host = new URL(url).hostname.replace(/^\[(.*)\]$/, "$1");
+  if (host === "meilisearch.io" || host.endsWith(".meilisearch.io")) return "cloud";
+  const local =
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    /^127\.\d+\.\d+\.\d+$/.test(host) ||
+    host === "::1" ||
+    host === "0.0.0.0" ||
+    host === "host.docker.internal";
+  return local ? "local" : "other";
+}
+
 /** Sends the events the command collected, each with `common`, then forgets them. */
 export async function sendAnalytics(env: Env, common: Record<string, unknown>): Promise<void> {
   const events = collected.splice(0);
@@ -124,6 +186,7 @@ export async function sendAnalytics(env: Env, common: Record<string, unknown>): 
     arch: process.arch,
     node_version: process.versions.node,
     tty: process.stdin.isTTY === true && process.stderr.isTTY === true,
+    agent: agentOf(env),
     $lib: "meili-cli",
     ...(userId === undefined && { $process_person_profile: false }),
   };
