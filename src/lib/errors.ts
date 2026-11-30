@@ -308,12 +308,16 @@ export interface UsageError {
   flag: string | undefined;
 }
 
-/** oclif's own messages, which name the flag: oclif exports none of its parse errors. */
+/**
+ * oclif's own messages, which name the flag: oclif exports none of its parse
+ * errors. The messages that start with the flag come first, because a value
+ * the message quotes can hold the words of another one.
+ */
 const USAGE_MESSAGES: Array<[UsageError["reason"], RegExp]> = [
   ["unknown_flag", /^Nonexistent flags?: (-[^\s,=]*)/],
+  ["invalid_value", /^(?:Parsing|Expected|Flag) --([\w-]+)/],
   ["missing_flag", /Missing required flag ([\w-]+)/],
   ["flag_conflict", /when using --([\w-]+)/],
-  ["invalid_value", /^(?:Parsing|Expected|Flag) --([\w-]+)/],
 ];
 
 export function usageError(error: unknown, flagNames: readonly string[]): UsageError {

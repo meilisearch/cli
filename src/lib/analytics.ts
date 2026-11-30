@@ -166,7 +166,7 @@ export function targetOf(url: string): "local" | "cloud" | "other" {
   const local =
     host === "localhost" ||
     host.endsWith(".localhost") ||
-    host.startsWith("127.") ||
+    /^127\.\d+\.\d+\.\d+$/.test(host) ||
     host === "::1" ||
     host === "0.0.0.0" ||
     host === "host.docker.internal";
