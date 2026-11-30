@@ -8,7 +8,8 @@ on:
 jobs:
   test:
     uses: ./.github/workflows/test.yml
-    secrets: inherit
+    secrets:
+      MEILI_BOT_GH_PAT: ${{ secrets.MEILI_BOT_GH_PAT }}
 
   changesets:
     name: Look for changesets
