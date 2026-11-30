@@ -1,5 +1,11 @@
 # @meilisearch/cli
 
+## 0.5.1
+
+### Patch Changes
+
+- Change usage analytics: send the agent, install method, instance kind and usage error cause; shorter notice. ([#103](https://github.com/meilisearch/cli/pull/103))
+
 ## 0.5.0
 
 ### Minor Changes
