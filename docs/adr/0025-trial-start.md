@@ -1,4 +1,4 @@
-# ADR 0024: `meili trial start`, one command for a free trial of Meilisearch Cloud
+# ADR 0025: `meili trial start`, one command for a free trial of Meilisearch Cloud
 
 Status: accepted. Date: 2026-11-24.
 
