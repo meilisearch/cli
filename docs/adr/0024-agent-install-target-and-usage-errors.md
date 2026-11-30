@@ -38,7 +38,7 @@ Alternatives considered:
 
 ### The notice
 
-The notice says that anonymous usage data is sent to improve the CLI, and gives the link to the analytics section of the README: `https://github.com/meilisearch/cli#analytics`. The README says what is sent, then how to turn it off. The notice is still shown once per `analytics.json`, on stderr, when stderr is a terminal.
+The notice says that anonymous usage data is sent to improve the CLI, and gives the link to the analytics section of the README: `https://github.com/meilisearch/cli#analytics`. The README says why data is sent, what is never sent, and how to turn it off. It links to `config.md` for the full list, so a new property does not change the README. The notice is still shown once per `analytics.json`, on stderr, when stderr is a terminal.
 
 ## Consequences
 
@@ -47,4 +47,4 @@ The notice says that anonymous usage data is sent to improve the CLI, and gives 
 - oclif does not export its parse errors, so the CLI reads the cause from oclif's messages. A new oclif version that changes a message turns that cause into `other`. The tests of `test/lib/analytics.test.ts` catch it. Only a declared flag name is sent, whatever the message holds.
 - The `cli_usage` errors that the commands throw themselves are `other`, with no flag. If the dashboard shows many of them, a later change can give `MeiliCliError` an optional flag.
 - The archive detection relies on the layout of `oclif pack tarballs`, which puts Node inside the CLI's folder.
-- The README is now the one place that lists what is sent, for humans. `config.md` stays the contract.
+- `config.md` is the one place that lists what is sent. The README and the notice link to it, so they do not get out of date.
