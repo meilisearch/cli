@@ -97,7 +97,7 @@ meili schema --command "index list" # one command in full, as JSON
 
 ## Analytics
 
-`meili` sends anonymous usage data to Meilisearch, only to improve the CLI: the commands you run, the names of their flags and their errors. It never sends the values of the flags, URLs, your data or your keys. The full list of what is sent is in [`docs/contract/config.md`](docs/contract/config.md#analytics).
+`meili` sends anonymous usage data to Meilisearch, only to improve the CLI. It never sends the values of the flags, URLs, your data or your keys. The full list of what is sent is in [`docs/contract/config.md`](docs/contract/config.md#analytics).
 
 To turn it off, set `MEILI_NO_ANALYTICS=true` or `DO_NOT_TRACK=1` in your shell profile.
 
