@@ -1,5 +1,16 @@
 # @meilisearch/cli
 
+## 0.6.0
+
+### Minor Changes
+
+- Add hints to the most frequent API errors, such as `index_not_found`, and to connection errors. ([#108](https://github.com/meilisearch/cli/pull/108))
+- Add `meili trial start`: logs in and creates a free Meilisearch Cloud trial project in one command. ([#99](https://github.com/meilisearch/cli/pull/99))
+
+### Patch Changes
+
+- Fix `meili teleport`: asks for another name when the team already has a project of this name. ([#106](https://github.com/meilisearch/cli/pull/106))
+
 ## 0.5.1
 
 ### Patch Changes
