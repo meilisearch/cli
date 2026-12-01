@@ -3,7 +3,7 @@
 exports[`meili batch list > passes an authentication error through with a hint and exits 3 1`] = `
 {
   "exitCode": 3,
-  "stderr": "{"error":{"code":"invalid_api_key","type":"auth","message":"The provided API key is invalid.","link":"https://docs.meilisearch.com/errors#invalid_api_key","hint":"Provide an API key with \`--project-api-key <key>\`."}}
+  "stderr": "{"error":{"code":"invalid_api_key","type":"auth","message":"The provided API key is invalid.","link":"https://docs.meilisearch.com/errors#invalid_api_key","hint":"Give another key with \`--project-api-key <key>\`, or change the key of the project with \`meili config update -p <name> --project-api-key <key>\`."}}
 ",
   "stdout": "",
 }

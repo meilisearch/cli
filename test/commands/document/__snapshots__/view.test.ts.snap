@@ -3,7 +3,7 @@
 exports[`meili document view > passes the 404 of an unknown document through and exits 4 1`] = `
 {
   "exitCode": 4,
-  "stderr": "{"error":{"code":"document_not_found","type":"invalid_request","message":"Document \`99\` not found.","link":"https://docs.meilisearch.com/errors#document_not_found"}}
+  "stderr": "{"error":{"code":"document_not_found","type":"invalid_request","message":"Document \`99\` not found.","link":"https://docs.meilisearch.com/errors#document_not_found","hint":"Run \`meili document list --index <index>\` to see the documents."}}
 ",
   "stdout": "",
 }

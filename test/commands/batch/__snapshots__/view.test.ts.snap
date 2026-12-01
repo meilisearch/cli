@@ -3,7 +3,7 @@
 exports[`meili batch view > passes the 404 of an unknown batch through and exits 4 1`] = `
 {
   "exitCode": 4,
-  "stderr": "{"error":{"code":"batch_not_found","type":"invalid_request","message":"Batch \`99\` not found.","link":"https://docs.meilisearch.com/errors#batch_not_found"}}
+  "stderr": "{"error":{"code":"batch_not_found","type":"invalid_request","message":"Batch \`99\` not found.","link":"https://docs.meilisearch.com/errors#batch_not_found","hint":"Run \`meili batch list\` to see the batches."}}
 ",
   "stdout": "",
 }

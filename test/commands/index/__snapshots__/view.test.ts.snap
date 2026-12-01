@@ -12,7 +12,7 @@ exports[`meili index view > gets one index with --id, as the API returns it 1`] 
 exports[`meili index view > passes the 404 of an unknown --id through and exits 4 1`] = `
 {
   "exitCode": 4,
-  "stderr": "{"error":{"code":"index_not_found","type":"invalid_request","message":"Index \`nope\` not found.","link":"https://docs.meilisearch.com/errors#index_not_found"}}
+  "stderr": "{"error":{"code":"index_not_found","type":"invalid_request","message":"Index \`nope\` not found.","link":"https://docs.meilisearch.com/errors#index_not_found","hint":"Run \`meili index list\` to see the available indexes."}}
 ",
   "stdout": "",
 }

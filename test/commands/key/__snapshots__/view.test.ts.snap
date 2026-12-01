@@ -12,7 +12,7 @@ exports[`meili key view > gets one key by its uid, as the API returns it 1`] = `
 exports[`meili key view > passes the 404 of an unknown key through and exits 4 1`] = `
 {
   "exitCode": 4,
-  "stderr": "{"error":{"code":"api_key_not_found","type":"invalid_request","message":"API key not found.","link":"https://docs.meilisearch.com/errors#api_key_not_found"}}
+  "stderr": "{"error":{"code":"api_key_not_found","type":"invalid_request","message":"API key not found.","link":"https://docs.meilisearch.com/errors#api_key_not_found","hint":"Run \`meili key list\` to see the API keys."}}
 ",
   "stdout": "",
 }

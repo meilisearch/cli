@@ -62,7 +62,7 @@ exports[`meili health > prints the health of the instance as JSON 1`] = `
 exports[`meili health > reports a connection failure with cli_network and exits 6 1`] = `
 {
   "exitCode": 6,
-  "stderr": "{"error":{"code":"cli_network","type":"cli","message":"Cannot connect to http://meili.test:7700/health: Failed to fetch."}}
+  "stderr": "{"error":{"code":"cli_network","type":"cli","message":"Cannot connect to http://meili.test:7700/health: Failed to fetch.","hint":"Check that Meilisearch runs at this URL. \`meili config list\` shows the URL of each project."}}
 ",
   "stdout": "",
 }
