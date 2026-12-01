@@ -1,6 +1,6 @@
 {
   "name": "@meilisearch/cli",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "The Meilisearch command line tool.",
   "license": "MIT",
   "type": "module",
