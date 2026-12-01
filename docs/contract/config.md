@@ -158,7 +158,7 @@ static api = "meilisearch" // or "management", or "none"
 - builds only that client and passes it to the command
 - reports only the missing parts of that API when resolution fails: a Meilisearch API command without a project exits 2 with `cli_usage`, a management command without a token exits 3 with `cli_auth_missing`
 
-A command cannot build a client by itself. Commands with `api = "none"` (`schema`, the `config` commands) resolve nothing and work offline. There are two explicit exceptions. `config sync-with-cloud` declares `api = "management"` and has no route of its own. `config set` and `config update` resolve the Management API connection only when `--sync-with-cloud` is given.
+A command cannot build a client by itself. Commands with `api = "none"` resolve nothing before they run. `schema`, `version` and the `config` commands work offline. The `auth` commands talk to the authorization server of Meilisearch Cloud. `teleport` and `trial start` log in first when no session exists, then connect to the Management API through `BaseCommand` (ADR 0015, ADR 0025). There are two explicit exceptions. `config sync-with-cloud` declares `api = "management"` and has no route of its own. `config set` and `config update` resolve the Management API connection only when `--sync-with-cloud` is given.
 
 ## Environment variables
 
