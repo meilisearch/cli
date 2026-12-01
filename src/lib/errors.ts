@@ -77,6 +77,8 @@ export class ManagementApiError extends Error {
   readonly status: number;
   readonly body: unknown;
   readonly url: string;
+  /** The CLI's hint, set by a command that knows the next step for this error. */
+  hint?: string;
 
   constructor(status: number, body: unknown, url: string) {
     super(parseErrorBody(body)?.message ?? `The Management API answered HTTP ${status} to ${url}.`);
@@ -85,6 +87,22 @@ export class ManagementApiError extends Error {
     this.body = body;
     this.url = url;
   }
+}
+
+/** The `code` of a Management API error body. */
+export function apiErrorCode(error: unknown): string | undefined {
+  return error instanceof ManagementApiError ? parseErrorBody(error.body)?.code : undefined;
+}
+
+/** A `validation_failed` on the field `name` of a project: a name the team already has, or an invalid one. */
+export function isNameRefused(error: unknown): boolean {
+  if (!(error instanceof ManagementApiError) || !isRecord(error.body)) return false;
+  const { code, details } = error.body;
+  return (
+    code === "validation_failed" &&
+    Array.isArray(details) &&
+    details.some((detail) => isRecord(detail) && detail.field === "name")
+  );
 }
 
 /** The error object of either API, or undefined when the body is not one. */
@@ -188,11 +206,12 @@ export function toRenderedError(
       name: "Management API",
       // A 403 is a right the account lacks: no new credential grants it.
       hint: (status) =>
-        status !== 401
+        error.hint ??
+        (status !== 401
           ? undefined
           : managementTokenFromEnv
             ? "Unset or replace `MEILI_MANAGEMENT_TOKEN`: it is used in place of the session of `meili auth login`."
-            : "Run `meili auth login` to log in again.",
+            : "Run `meili auth login` to log in again."),
     });
   }
 

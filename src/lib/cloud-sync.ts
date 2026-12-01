@@ -10,8 +10,9 @@ import {
   listProjects,
   listTeams,
 } from "./clients/management/generated/sdk.gen.js";
-import type { Pagination, Project } from "./clients/management/generated/types.gen.js";
+import type { Pagination, Project, Region } from "./clients/management/generated/types.gen.js";
 import type { ManagementClient } from "./clients/management.js";
+import { regionLatency } from "./clients/ping.js";
 import { type CloudIdentifiers, type ProjectEntry, parseUrl } from "./config.js";
 import { ManagementApiError, MeiliCliError, toRenderedError, writeWarning } from "./errors.js";
 import { iteratePages, type OffsetQuery } from "./pagination.js";
@@ -156,18 +157,22 @@ export function warnUrlAnomaly(name: string, url: string, project: Project): voi
 const FINAL_PROJECT_STATUSES: ReadonlySet<string> = new Set(["running", "failed"]);
 
 /**
- * Polls `GET /api/v2/projects/{id}` until `running` or `failed`, 1 s apart
- * growing to 5 s: creating a project takes minutes. The project comes back
- * without its master key. Throws `cli_timeout` when the deadline passes.
+ * Polls `GET /api/v2/projects/{id}` until `running` or `failed`, or until one
+ * of `finalStatuses` when given, 1 s apart growing to 5 s: creating a project takes minutes.
+ * The project comes back without its master key. Throws `cli_timeout` when
+ * the deadline passes.
  */
 export function waitForProject(
   client: ManagementClient,
   id: number,
-  options: Pick<PollOptions<Project>, "timeoutMs" | "onProgress">,
+  options: Pick<PollOptions<Project>, "timeoutMs" | "onProgress"> & {
+    finalStatuses?: ReadonlySet<string>;
+  },
 ): Promise<Project> {
+  const final = options.finalStatuses ?? FINAL_PROJECT_STATUSES;
   return pollUntil(
     () => getProject({ client, path: { id } }),
-    (current) => FINAL_PROJECT_STATUSES.has(current.status),
+    (current) => final.has(current.status),
     () =>
       new MeiliCliError(
         "cli_timeout",
@@ -175,5 +180,17 @@ export function waitForProject(
         { hint: `Run \`meili project view --id ${id}\` to check its status.` },
       ),
     { ...options, initialIntervalMs: 1000, maxIntervalMs: 5000 },
+  );
+}
+
+/** The regions with their latency, the closest first. A region that does not answer comes last. */
+export async function byLatency(
+  regions: Region[],
+): Promise<Array<{ region: Region; latency: number | undefined }>> {
+  const measured = await Promise.all(
+    regions.map(async (region) => ({ region, latency: await regionLatency(region.regionUrl) })),
+  );
+  return measured.sort(
+    (a, b) => (a.latency ?? Number.POSITIVE_INFINITY) - (b.latency ?? Number.POSITIVE_INFINITY),
   );
 }

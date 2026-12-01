@@ -7,7 +7,7 @@ This file defines what `meili` writes, where it writes it, and in which format. 
 - stdout carries data only: one JSON document, or for a human the text of that data. Nothing else, ever.
 - stderr carries everything else: errors, warnings, progress, debug traces, deprecation notices, and for a human the status sentence and the next steps of a command.
 - A command that produces no data (for example a delete that the API answers with 204) writes nothing on stdout and exits with code 0. It may write one line on stderr when stderr is a TTY, and for a human it says what it did.
-- A command that waits for a human, `auth login`, writes on stderr what that human must act on, TTY or not. The URL to approve must reach a person even when the output is piped.
+- A command that waits for a human, `auth login` or the login step of `trial start`, writes on stderr what that human must act on, TTY or not. The URL to approve must reach a person even when the output is piped.
 - An interactive command, such as `teleport`, writes its questions, its progress and its messages on stderr, and nothing on stdout. It is for humans, so the rules of this file for readability do not bind it: in a terminal, it may use colors, symbols and animations. `NO_COLOR` removes the colors. Its errors are text for a human. Without a terminal, it fails with the JSON error of this file. See ADR 0015.
 
 ## Format
@@ -72,7 +72,7 @@ Errors go to stderr. In JSON, they are one compact JSON document:
 ```
 
 - API errors keep the API fields unchanged: `code`, `type`, `message`, `link`. The CLI never rewrites an API message. Both APIs answer in that shape, so the CLI passes both through the same way, and invents no code for either.
-- `hint` is optional and owned by the CLI. It names the next command to run. It is a full sentence, with no markdown except backticks around commands. On an unknown command, the hint names the closest existing command, "Did you mean `meili index delete`?". The CLI computes it from the manifest. It also reads the words of other CLIs (`get`, `create`, `edit`, …) and the reverse order: `meili get indexes` gives `meili index list`. When the unknown command is an existing command followed by a value, the hint says that meili takes no positional argument. The CLI suggests; it never asks.
+- `hint` is optional and owned by the CLI. It names the next command to run. It is a full sentence, with no markdown except backticks around commands. On an unknown command, the hint names the closest existing command, "Did you mean `meili index delete`?". The CLI computes it from the manifest. It also reads the words of other CLIs (`get`, `create`, `edit`, …) and the reverse order: `meili get indexes` gives `meili index list`. When the unknown command is an existing command followed by a value, the hint says that meili takes no positional argument. The CLI suggests; it never asks. A command can add a hint to an API error when it knows the next step. This hint replaces the hint of the HTTP status. The API fields stay unchanged.
 - Errors that come from the CLI itself use codes that start with `cli_`, and `type` set to `cli`. Current list: `cli_usage`, `cli_config`, `cli_auth_missing`, `cli_auth_failed`, `cli_timeout`, `cli_network`, `cli_task_failed`, `cli_input_invalid`, `cli_internal`. `cli_auth_missing` means the CLI does not have a credential. `cli_auth_failed` means the authorization server refused to give or to accept a credential. `cli_internal` is an unexpected error inside the CLI itself, a bug to report, and exits 1. Adding a code is a contract change.
 - An HTTP error with no error body does not come from the API: a proxy or a wrong URL answered. For either API, it is `cli_network`, exit 6, and the message names the server and the status.
 - Stack traces appear only with `--debug`.
@@ -103,10 +103,10 @@ The CLI warns when the config file is readable by others, see `config.md`.
 | 2 | Usage error: unknown command, bad or missing flag, flags that call for two different routes, invalid input file. |
 | 3 | Authentication or authorization failed: missing API key or token, HTTP 401 or 403 from either API. |
 | 4 | Resource not found: HTTP 404 from either API. |
-| 5 | Timeout: `--wait` exceeded `--timeout`, or the HTTP request timed out. |
+| 5 | Timeout: `--wait` exceeded `--timeout`, `trial start` waited for its project longer than `--timeout`, a login waited five minutes, or the HTTP request timed out. |
 | 6 | Cannot connect: DNS failure, connection refused, TLS error. |
-| 7 | Task finished with status `failed` or `canceled`, or the project of `project add` with status `failed` (only with `--wait`). The final task or project is still printed on stdout. |
-| 130 | Interrupted: Ctrl-C (SIGINT) stopped `--wait`, or `teleport`. |
+| 7 | Task finished with status `failed` or `canceled`, or the project of `project add` with status `failed` (only with `--wait`). The final task or project is still printed on stdout. The project of `trial start` with status `failed`, `update_failed` or `paused`: nothing on stdout. |
+| 130 | Interrupted: Ctrl-C (SIGINT) stopped `--wait`, the wait of `trial start`, or `teleport`. |
 
 No other code is used on purpose. If a new situation needs its own code, add it to this table first.
 
