@@ -16,10 +16,28 @@ import {
   waitForProject,
 } from "../../lib/cloud-sync.js";
 import { assertNoProject, entriesOfCloudId, writeConfigFile } from "../../lib/config.js";
-import { apiErrorCode, ManagementApiError, MeiliCliError, writeNotice } from "../../lib/errors.js";
+import {
+  apiErrorCode,
+  ManagementApiError,
+  MeiliCliError,
+  writeNotice,
+  writeWarning,
+} from "../../lib/errors.js";
 import { done, projectBrief } from "../../lib/human.js";
 import { paint } from "../../lib/output.js";
 import { resolveOauthClient } from "../../lib/session.js";
+import { DEFAULT_TIMEOUT } from "../../lib/tasks.js";
+
+/** `running`, and the statuses that never become `running` without a human: no wait for them. */
+const SETTLED_STATUSES: ReadonlySet<string> = new Set([
+  "running",
+  "failed",
+  "update_failed",
+  "paused",
+]);
+
+/** The flags that only shape a new project. */
+const CREATION_FLAGS = ["name", "team-id", "region-id"] as const;
 
 export default class TrialStart extends BaseCommand {
   static api: Api = "none";
@@ -48,6 +66,10 @@ Logs in with a browser when no session exists, creating an account if needed. Th
       description: "Region of the project. Default: the closest region that offers a free trial.",
       helpValue: "<id>",
     }),
+    timeout: Flags.string({
+      description: `Maximum wait time for the project to run, for example 30s, 2m. Default ${DEFAULT_TIMEOUT}.`,
+      helpValue: "<duration>",
+    }),
     login: Flags.boolean({
       default: true,
       allowNo: true,
@@ -64,11 +86,13 @@ Logs in with a browser when no session exists, creating an account if needed. Th
     const client = this.managementClient;
 
     const existing = (await listCloudProjects(client)).find(isActiveTrial);
+    if (existing !== undefined) warnIgnoredFlags(flags);
     // Only the creation returns the master key. The project printed comes from
     // a list or a GET, so it never carries it.
     const start = existing ?? (await this.create(flags));
+    const dashboardUrl = `${dashboard}/teams/${start.teamId}/projects/${start.id}`;
     const project =
-      existing?.status === "running"
+      existing !== undefined && SETTLED_STATUSES.has(existing.status)
         ? existing
         : await this.watch(
             `Project ${start.id}`,
@@ -78,13 +102,18 @@ Logs in with a browser when no session exists, creating an account if needed. Th
               ],
             },
             (onProgress) =>
-              waitForProject(client, start.id, { timeoutMs: this.waitTimeoutMs({}), onProgress }),
+              waitForProject(client, start.id, {
+                timeoutMs: this.waitTimeoutMs(flags),
+                onProgress,
+              }),
           );
-    if (project.status === "failed" || project.url == null) {
+    if (project.status !== "running" || project.url == null) {
       throw new MeiliCliError(
         "cli_task_failed",
-        `Meilisearch Cloud could not create project ${project.name}.`,
-        { hint: `Contact support@meilisearch.com and give the project id, ${project.id}.` },
+        `Free trial project ${project.name} is ${project.status}.`,
+        {
+          hint: `Check it in the dashboard, ${dashboardUrl}, or contact support@meilisearch.com with the project id, ${project.id}.`,
+        },
       );
     }
 
@@ -99,7 +128,6 @@ Logs in with a browser when no session exists, creating an account if needed. Th
       writeConfigFile({ path: file.path, projects: { ...file.projects, [configProject]: entry } });
     }
 
-    const dashboardUrl = `${dashboard}/teams/${project.teamId}/projects/${project.id}`;
     await this.output(
       { created: existing === undefined, configProject, dashboardUrl, project },
       () => ({
@@ -150,6 +178,11 @@ Logs in with a browser when no session exists, creating an account if needed. Th
     ]);
     const teamId = flags["team-id"] ?? onlyTeam(teams);
     const trials = resources.filter((resource) => resource.plan === "free_trial");
+    if (trials.length === 0) {
+      throw new MeiliCliError("cli_usage", "No region offers a free trial at the moment.", {
+        hint: "Run `meili resource list` to see the paid plans, then `meili project add --sync-config --wait`.",
+      });
+    }
     const regionId =
       flags["region-id"] ??
       (await byLatency(regions.filter((region) => trials.some((t) => t.regionId === region.id))))[0]
@@ -189,6 +222,20 @@ function isActiveTrial(project: Project): boolean {
     project.resource.plan === "free_trial" &&
     project.terminatedAt == null &&
     (project.freeTrialEndsAt == null || Date.parse(project.freeTrialEndsAt) > Date.now())
+  );
+}
+
+/** An agent that gives `--team-id 13` must know when it gets the trial of another team. */
+function warnIgnoredFlags(flags: Partial<Record<(typeof CREATION_FLAGS)[number], unknown>>): void {
+  const given = CREATION_FLAGS.filter((name) => flags[name] !== undefined).map(
+    (name) => `--${name}`,
+  );
+  if (given.length === 0) return;
+  writeWarning(
+    new MeiliCliError(
+      "cli_usage",
+      `The account already has a free trial project, so ${given.join(", ")} ${given.length === 1 ? "was" : "were"} ignored.`,
+    ),
   );
 }
 

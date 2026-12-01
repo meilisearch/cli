@@ -160,6 +160,7 @@ describe("meili trial start", () => {
     });
     expect(result.exitCode).toBe(0);
     expect(received).toEqual([]);
+    expect(JSON.parse(result.stderr.trim().split("\n")[0] ?? "")).toMatchSnapshot();
     expect(JSON.parse(result.stdout)).toMatchObject({
       created: false,
       configProject: "my-app-343",
@@ -185,17 +186,17 @@ describe("meili trial start", () => {
       http.post(`${MANAGEMENT_URL}/api/v2/projects`, () =>
         HttpResponse.json(
           {
-            message: "You are not entitled to a free trial.",
+            message: "Cannot create a free trial project",
             code: "user_not_entitled_to_free_trial",
             type: "invalid_request",
-            link: "https://www.meilisearch.com/docs/reference/errors#user_not_entitled_to_free_trial",
+            link: "https://www.meilisearch.com/docs/reference/management-api-errors#user_not_entitled_to_free_trial",
           },
-          { status: 403 },
+          { status: 422 },
         ),
       ),
     );
     const result = await runCommand(TrialStart, ["--name", "my-app"], { env });
-    expect(result.exitCode).toBe(3);
+    expect(result.exitCode).toBe(1);
     expect(JSON.parse(result.stderr)).toMatchSnapshot();
   });
 
@@ -208,6 +209,37 @@ describe("meili trial start", () => {
     });
     expect(result.exitCode).toBe(7);
     expect(JSON.parse(result.stderr).error.code).toBe("cli_task_failed");
+  });
+
+  it.each(["paused", "update_failed"])(
+    "fails with cli_task_failed at once on a free trial project that is %s",
+    async (status) => {
+      newAccount([], [{ ...trialProject, status: status as Project["status"] }]);
+      const result = await runCommand(TrialStart, [], { env });
+      expect(result.exitCode).toBe(7);
+      expect(result.stdout).toBe("");
+      expect(JSON.parse(result.stderr).error.message).toBe(
+        `Free trial project my-app is ${status}.`,
+      );
+    },
+  );
+
+  it("fails with cli_timeout after --timeout when the project does not run", async () => {
+    newAccount();
+    server.use(managementHandlers.getProject([{ ...trialProject, status: "creating", url: null }]));
+    const result = await runCommand(TrialStart, ["--name", "my-app", "--timeout", "1ms"], { env });
+    expect(result.exitCode).toBe(5);
+    expect(JSON.parse(result.stderr).error.code).toBe("cli_timeout");
+  });
+
+  it("says when no region offers a free trial", async () => {
+    newAccount();
+    server.use(
+      managementHandlers.listResources([{ id: 3, name: "build", plan: "build_plan", regionId: 2 }]),
+    );
+    const result = await runCommand(TrialStart, ["--name", "my-app"], { env });
+    expect(result.exitCode).toBe(2);
+    expect(JSON.parse(result.stderr)).toMatchSnapshot();
   });
 
   it("fails with cli_auth_missing and no browser with --no-login when nobody is logged in", async () => {

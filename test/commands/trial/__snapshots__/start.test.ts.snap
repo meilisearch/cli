@@ -25,8 +25,8 @@ exports[`meili trial start > passes the error of a used free trial through, with
   "error": {
     "code": "user_not_entitled_to_free_trial",
     "hint": "Choose a plan at https://www.meilisearch.com/pricing, then run \`meili project add --name my-app --team-id 12 --resource-id <id> --sync-config --wait\`. \`meili resource list --region-id 2\` lists the plans of the region.",
-    "link": "https://www.meilisearch.com/docs/reference/errors#user_not_entitled_to_free_trial",
-    "message": "You are not entitled to a free trial.",
+    "link": "https://www.meilisearch.com/docs/reference/management-api-errors#user_not_entitled_to_free_trial",
+    "message": "Cannot create a free trial project",
     "type": "invalid_request",
   },
 }
@@ -37,23 +37,25 @@ exports[`meili trial start > prints its help without any network call 1`] = `
 
 USAGE
   $ meili trial start [--json] [--no-color] [--debug] [--name <name>]
-    [--team-id <id>] [--region-id <id>] [--login]
+    [--team-id <id>] [--region-id <id>] [--timeout <duration>] [--login]
 
 OUTPUT FLAGS
   --json      Print compact JSON. The default when stdout is not a terminal.
   --no-color  Print without colors. NO_COLOR does the same.
 
 FLAGS
-  --debug           Print every HTTP request and response on stderr, secrets
-                    redacted.
-  --[no-]login      Log in with a browser when no session exists. --no-login
-                    fails with cli_auth_missing instead.
-  --name=<name>     Name of the project. Default: the name of the current
-                    directory.
-  --region-id=<id>  Region of the project. Default: the closest region that
-                    offers a free trial.
-  --team-id=<id>    Team that owns the project. Required when the account has
-                    several teams.
+  --debug               Print every HTTP request and response on stderr, secrets
+                        redacted.
+  --[no-]login          Log in with a browser when no session exists. --no-login
+                        fails with cli_auth_missing instead.
+  --name=<name>         Name of the project. Default: the name of the current
+                        directory.
+  --region-id=<id>      Region of the project. Default: the closest region that
+                        offers a free trial.
+  --team-id=<id>        Team that owns the project. Required when the account
+                        has several teams.
+  --timeout=<duration>  Maximum wait time for the project to run, for example
+                        30s, 2m. Default 10m.
 
 DESCRIPTION
   Start a free 14-day trial of Meilisearch Cloud.
@@ -82,6 +84,27 @@ exports[`meili trial start > refuses to choose a team for an account with severa
     "code": "cli_usage",
     "hint": "The teams: 12 (Search), 13 (Other). Run \`meili trial start --team-id <id>\`.",
     "message": "Give --team-id: the account has several teams.",
+    "type": "cli",
+  },
+}
+`;
+
+exports[`meili trial start > returns the free trial project that exists with created false, and creates nothing 1`] = `
+{
+  "warning": {
+    "code": "cli_usage",
+    "message": "The account already has a free trial project, so --name was ignored.",
+    "type": "cli",
+  },
+}
+`;
+
+exports[`meili trial start > says when no region offers a free trial 1`] = `
+{
+  "error": {
+    "code": "cli_usage",
+    "hint": "Run \`meili resource list\` to see the paid plans, then \`meili project add --sync-config --wait\`.",
+    "message": "No region offers a free trial at the moment.",
     "type": "cli",
   },
 }

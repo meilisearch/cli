@@ -3755,6 +3755,12 @@ Logs in with a browser when no session exists, creating an account if needed. Th
           "type": "option",
         },
         {
+          "description": "Maximum wait time for the project to run, for example 30s, 2m. Default 10m.",
+          "helpValue": "<duration>",
+          "name": "timeout",
+          "type": "option",
+        },
+        {
           "description": "Log in with a browser when no session exists. --no-login fails with cli_auth_missing instead.",
           "name": "login",
           "type": "boolean",
