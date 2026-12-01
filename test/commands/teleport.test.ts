@@ -316,6 +316,45 @@ describe("meili teleport", () => {
     ]);
   });
 
+  it("asks for another name when the team already has a project of this name", async () => {
+    const received: ReceivedRequest[] = [];
+    server.use(
+      // The API v2 refuses a taken name with `validation_failed` on `name`.
+      http.post(
+        `${MANAGEMENT_URL}/api/v2/projects`,
+        () =>
+          HttpResponse.json(
+            {
+              message: "Name has already been taken",
+              code: "validation_failed",
+              type: "invalid_request",
+              link: "",
+              details: [{ field: "name", code: "taken", message: "Name has already been taken" }],
+            },
+            { status: 422 },
+          ),
+        { once: true },
+      ),
+      ...source(),
+      ...cloud(received),
+      ...destination(),
+    );
+    const { env: configEnv } = tempConfig("teleport-name-taken.json", {
+      local: { url: MEILISEARCH_URL, apiKey: "masterKey" },
+    });
+    human.answers.push(frankfurt, team, "local-cloud", "other-cloud");
+
+    const result = await runCommand(Teleport, ["--project", "local"], {
+      env: { ...env, ...configEnv },
+    });
+
+    expect(result.exitCode).toBe(0);
+    expect(result.stderr).toContain("Team Search already has a project local-cloud.");
+    expect(received.map((each) => each.body)).toEqual([
+      { name: "other-cloud", teamId: 12, resourceId: 6 },
+    ]);
+  });
+
   it("says the transfer goes on, with the links to watch it, on Ctrl-C during the transfer", async () => {
     const exits: Array<{ code: unknown; stderr: string }> = [];
     let stderr = "";

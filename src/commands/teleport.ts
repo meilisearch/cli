@@ -22,6 +22,7 @@ import { cloudOf, everyPage, type ReachableProject, waitForProject } from "../li
 import { assertNoProject, type ConfigFile, isProjectUrl, writeConfigFile } from "../lib/config.js";
 import {
   EXIT_CODES,
+  isRecord,
   ManagementApiError,
   MeiliCliError,
   parseErrorBody,
@@ -356,7 +357,7 @@ ${paint("dim", `Tip: ${tip.replaceAll("<name>", name)}`)}`;
           resourceId = await choosePlan(resources, "Your free trial is already used.");
           continue;
         }
-        if (code === "project_create_name_exists") {
+        if (isNameTaken(error)) {
           problem(`Team ${team.name} already has a project ${name}.`);
           name = await askName(file, name);
           continue;
@@ -566,6 +567,20 @@ function describeResource(resource: Resource, estimation: number): string {
 /** The `code` of a Management API error body. */
 function apiErrorCode(error: unknown): string | undefined {
   return error instanceof ManagementApiError ? parseErrorBody(error.body)?.code : undefined;
+}
+
+/**
+ * A `validation_failed` on `name`. `askName` checks the length, so the only
+ * rule left is that the team already has a project of this name.
+ */
+function isNameTaken(error: unknown): boolean {
+  if (!(error instanceof ManagementApiError) || !isRecord(error.body)) return false;
+  const { code, details } = error.body;
+  return (
+    code === "validation_failed" &&
+    Array.isArray(details) &&
+    details.some((detail) => isRecord(detail) && detail.field === "name")
+  );
 }
 
 /** Follows the export task of the source, with the progress of its batch. */
