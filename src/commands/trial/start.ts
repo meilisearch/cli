@@ -7,18 +7,18 @@ import {
   listResources,
   listTeams,
 } from "../../lib/clients/management/generated/sdk.gen.js";
-import type { Project } from "../../lib/clients/management/generated/types.gen.js";
+import type { Project, Team } from "../../lib/clients/management/generated/types.gen.js";
 import {
   byLatency,
   cloudEntry,
   everyPage,
-  isNameRefused,
   listCloudProjects,
   waitForProject,
 } from "../../lib/cloud-sync.js";
 import { assertNoProject, entriesOfCloudId, writeConfigFile } from "../../lib/config.js";
 import {
   apiErrorCode,
+  isNameRefused,
   ManagementApiError,
   MeiliCliError,
   writeNotice,
@@ -36,9 +36,6 @@ const SETTLED_STATUSES: ReadonlySet<string> = new Set([
   "update_failed",
   "paused",
 ]);
-
-/** The flags that only shape a new project. */
-const CREATION_FLAGS = ["name", "team-id", "region-id"] as const;
 
 export default class TrialStart extends BaseCommand {
   static api: Api = "none";
@@ -121,7 +118,7 @@ Logs in with a browser when no session exists, creating an account if needed. Th
       );
     }
 
-    // An entry named after the project, with its master key, unless the file has one.
+    // `<name>-<id>` when another entry already has the name of the project.
     const file = this.configFile();
     let configProject = entriesOfCloudId(file, project.id)[0];
     if (configProject === undefined) {
@@ -178,9 +175,7 @@ Logs in with a browser when no session exists, creating an account if needed. Th
     // Not `readTeamNames`: it turns an API error into no team, and `onlyTeam`
     // would then report a usage error.
     const [teams, regions, resources] = await Promise.all([
-      everyPage((query) => listTeams({ client, query })).then(
-        (all) => new Map(all.map((team) => [team.id, team.name])),
-      ),
+      everyPage((query) => listTeams({ client, query })),
       everyPage((query) => listRegions({ client, query })),
       everyPage((query) => listResources({ client, query })),
     ]);
@@ -203,7 +198,7 @@ Logs in with a browser when no session exists, creating an account if needed. Th
     }
     const region = regions.find((each) => each.id === resource.regionId)?.name;
     writeNotice(
-      `Creating free trial project ${name} in ${region}, for team ${teams.get(teamId) ?? teamId}.`,
+      `Creating free trial project ${name} in ${region}, for team ${teams.find((team) => team.id === teamId)?.name ?? teamId}.`,
     );
     try {
       return await createProject({ client, body: { name, teamId, resourceId: resource.id } });
@@ -214,8 +209,8 @@ Logs in with a browser when no session exists, creating an account if needed. Th
           : isNameRefused(error)
             ? "Give another name: `meili trial start --name <name>`."
             : undefined;
-      if (hint === undefined || !(error instanceof ManagementApiError)) throw error;
-      throw new ManagementApiError(error.status, error.body, error.url, hint);
+      if (hint !== undefined && error instanceof ManagementApiError) error.hint = hint;
+      throw error;
     }
   }
 }
@@ -230,10 +225,10 @@ function isActiveTrial(project: Project): boolean {
 }
 
 /** An agent that gives `--team-id 13` must know when it gets the trial of another team. */
-function warnIgnoredFlags(flags: Partial<Record<(typeof CREATION_FLAGS)[number], unknown>>): void {
-  const given = CREATION_FLAGS.filter((name) => flags[name] !== undefined).map(
-    (name) => `--${name}`,
-  );
+function warnIgnoredFlags(flags: Record<string, unknown>): void {
+  const given = ["name", "team-id", "region-id"]
+    .filter((name) => flags[name] !== undefined)
+    .map((name) => `--${name}`);
   if (given.length === 0) return;
   writeWarning(
     new MeiliCliError(
@@ -250,12 +245,12 @@ function defaultName(): string {
 }
 
 /** The team of an account with one team. With several, the CLI does not choose. */
-function onlyTeam(teams: Map<number, string>): number {
-  const [only, ...others] = teams.keys();
+function onlyTeam(teams: Team[]): number {
+  const [only, ...others] = teams;
   if (only === undefined || others.length > 0) {
     throw new MeiliCliError("cli_usage", "Give --team-id: the account has several teams.", {
-      hint: `The teams: ${[...teams].map(([id, name]) => `${id} (${name})`).join(", ")}. Run \`meili trial start --team-id <id>\`.`,
+      hint: `The teams: ${teams.map((team) => `${team.id} (${team.name})`).join(", ")}. Run \`meili trial start --team-id <id>\`.`,
     });
   }
-  return only;
+  return only.id;
 }

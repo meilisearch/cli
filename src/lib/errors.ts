@@ -77,22 +77,32 @@ export class ManagementApiError extends Error {
   readonly status: number;
   readonly body: unknown;
   readonly url: string;
-  /** The CLI's hint, given by a command that knows the next step for this error. */
-  readonly hint: string | undefined;
+  /** The CLI's hint, set by a command that knows the next step for this error. */
+  hint?: string;
 
-  constructor(status: number, body: unknown, url: string, hint?: string) {
+  constructor(status: number, body: unknown, url: string) {
     super(parseErrorBody(body)?.message ?? `The Management API answered HTTP ${status} to ${url}.`);
     this.name = "ManagementApiError";
     this.status = status;
     this.body = body;
     this.url = url;
-    this.hint = hint;
   }
 }
 
 /** The `code` of a Management API error body. */
 export function apiErrorCode(error: unknown): string | undefined {
   return error instanceof ManagementApiError ? parseErrorBody(error.body)?.code : undefined;
+}
+
+/** A `validation_failed` on the field `name` of a project: a name the team already has, or an invalid one. */
+export function isNameRefused(error: unknown): boolean {
+  if (!(error instanceof ManagementApiError) || !isRecord(error.body)) return false;
+  const { code, details } = error.body;
+  return (
+    code === "validation_failed" &&
+    Array.isArray(details) &&
+    details.some((detail) => isRecord(detail) && detail.field === "name")
+  );
 }
 
 /** The error object of either API, or undefined when the body is not one. */

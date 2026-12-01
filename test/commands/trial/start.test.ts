@@ -221,16 +221,18 @@ describe("meili trial start", () => {
     expect(JSON.parse(result.stderr)).toMatchSnapshot();
   });
 
-  it("fails with cli_task_failed when the project fails", async () => {
-    newAccount();
-    server.use(managementHandlers.getProject([{ ...trialProject, status: "failed" }]));
-    const { env: configEnv } = tempConfig("trial-failed.json", {});
-    const result = await runCommand(TrialStart, ["--name", "my-app"], {
-      env: { ...env, ...configEnv },
-    });
-    expect(result.exitCode).toBe(7);
-    expect(JSON.parse(result.stderr).error.code).toBe("cli_task_failed");
-  });
+  it.each(["failed", "update_failed"])(
+    "stops the wait with cli_task_failed when the new project becomes %s",
+    async (status) => {
+      newAccount();
+      server.use(
+        managementHandlers.getProject([{ ...trialProject, status: status as Project["status"] }]),
+      );
+      const result = await runCommand(TrialStart, ["--name", "my-app"], { env });
+      expect(result.exitCode).toBe(7);
+      expect(JSON.parse(result.stderr).error.code).toBe("cli_task_failed");
+    },
+  );
 
   it.each(["paused", "update_failed"])(
     "fails with cli_task_failed at once on a free trial project that is %s",
@@ -261,17 +263,6 @@ describe("meili trial start", () => {
     const result = await runCommand(TrialStart, ["--name", "my-app"], { env });
     expect(result.exitCode).toBe(2);
     expect(JSON.parse(result.stderr)).toMatchSnapshot();
-  });
-
-  it("stops the wait with cli_task_failed when the project becomes update_failed", async () => {
-    newAccount();
-    server.use(managementHandlers.getProject([{ ...trialProject, status: "update_failed" }]));
-    const { env: configEnv } = tempConfig("trial-update-failed.json", {});
-    const result = await runCommand(TrialStart, ["--name", "my-app"], {
-      env: { ...env, ...configEnv },
-    });
-    expect(result.exitCode).toBe(7);
-    expect(JSON.parse(result.stderr).error.code).toBe("cli_task_failed");
   });
 
   it("refuses an invalid --timeout before it creates anything", async () => {

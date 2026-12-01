@@ -310,7 +310,7 @@ export abstract class BaseCommand extends Command {
 
   /**
    * The user of the stored session, or undefined when there is none or the
-   * server refuses it. `teleport` and `trial start` log in when it is undefined.
+   * server refuses it.
    */
   protected async loggedInUser(): Promise<{ email: string } | undefined> {
     try {

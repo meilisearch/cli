@@ -20,12 +20,17 @@ import {
   byLatency,
   cloudOf,
   everyPage,
-  isNameRefused,
   type ReachableProject,
   waitForProject,
 } from "../lib/cloud-sync.js";
 import { assertNoProject, type ConfigFile, isProjectUrl, writeConfigFile } from "../lib/config.js";
-import { apiErrorCode, EXIT_CODES, MeiliCliError, toRenderedError } from "../lib/errors.js";
+import {
+  apiErrorCode,
+  EXIT_CODES,
+  isNameRefused,
+  MeiliCliError,
+  toRenderedError,
+} from "../lib/errors.js";
 import { resolveOauthClient } from "../lib/session.js";
 import { isTaskFailure, isTaskFinal, pollUntil } from "../lib/tasks.js";
 import {
