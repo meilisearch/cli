@@ -163,18 +163,22 @@ export function warnUrlAnomaly(name: string, url: string, project: Project): voi
 const FINAL_PROJECT_STATUSES: ReadonlySet<string> = new Set(["running", "failed"]);
 
 /**
- * Polls `GET /api/v2/projects/{id}` until `running` or `failed`, 1 s apart
- * growing to 5 s: creating a project takes minutes. The project comes back
- * without its master key. Throws `cli_timeout` when the deadline passes.
+ * Polls `GET /api/v2/projects/{id}` until `running` or `failed`, or until one
+ * of `finalStatuses` when given, 1 s apart growing to 5 s: creating a project takes minutes.
+ * The project comes back without its master key. Throws `cli_timeout` when
+ * the deadline passes.
  */
 export function waitForProject(
   client: ManagementClient,
   id: number,
-  options: Pick<PollOptions<Project>, "timeoutMs" | "onProgress">,
+  options: Pick<PollOptions<Project>, "timeoutMs" | "onProgress"> & {
+    finalStatuses?: ReadonlySet<string>;
+  },
 ): Promise<Project> {
+  const final = options.finalStatuses ?? FINAL_PROJECT_STATUSES;
   return pollUntil(
     () => getProject({ client, path: { id } }),
-    (current) => FINAL_PROJECT_STATUSES.has(current.status),
+    (current) => final.has(current.status),
     () =>
       new MeiliCliError(
         "cli_timeout",

@@ -263,6 +263,41 @@ describe("meili trial start", () => {
     expect(JSON.parse(result.stderr)).toMatchSnapshot();
   });
 
+  it("stops the wait with cli_task_failed when the project becomes update_failed", async () => {
+    newAccount();
+    server.use(managementHandlers.getProject([{ ...trialProject, status: "update_failed" }]));
+    const { env: configEnv } = tempConfig("trial-update-failed.json", {});
+    const result = await runCommand(TrialStart, ["--name", "my-app"], {
+      env: { ...env, ...configEnv },
+    });
+    expect(result.exitCode).toBe(7);
+    expect(JSON.parse(result.stderr).error.code).toBe("cli_task_failed");
+  });
+
+  it("refuses an invalid --timeout before it creates anything", async () => {
+    const received: ReceivedRequest[] = [];
+    newAccount(received);
+    const result = await runCommand(TrialStart, ["--name", "my-app", "--timeout", "soon"], { env });
+    expect(result.exitCode).toBe(2);
+    expect(JSON.parse(result.stderr).error.code).toBe("cli_usage");
+    expect(received).toEqual([]);
+  });
+
+  it("passes an error of the team list through, instead of a usage error", async () => {
+    newAccount();
+    server.use(
+      http.get(`${MANAGEMENT_URL}/api/v2/teams`, () =>
+        HttpResponse.json(
+          { message: "Internal error.", code: "internal", type: "internal", link: "" },
+          { status: 500 },
+        ),
+      ),
+    );
+    const result = await runCommand(TrialStart, ["--name", "my-app"], { env });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr).error.code).toBe("internal");
+  });
+
   it("fails with cli_auth_missing and no browser with --no-login when nobody is logged in", async () => {
     const calls = login.calls;
     const result = await runCommand(TrialStart, ["--no-login"], {

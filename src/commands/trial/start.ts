@@ -5,6 +5,7 @@ import {
   createProject,
   listRegions,
   listResources,
+  listTeams,
 } from "../../lib/clients/management/generated/sdk.gen.js";
 import type { Project } from "../../lib/clients/management/generated/types.gen.js";
 import {
@@ -13,7 +14,6 @@ import {
   everyPage,
   isNameRefused,
   listCloudProjects,
-  readTeamNames,
   waitForProject,
 } from "../../lib/cloud-sync.js";
 import { assertNoProject, entriesOfCloudId, writeConfigFile } from "../../lib/config.js";
@@ -81,7 +81,9 @@ Logs in with a browser when no session exists, creating an account if needed. Th
 
   async run(): Promise<void> {
     const { flags } = await this.parse(TrialStart);
-    // Before anything is created: a Cloud named by one URL only is a usage error.
+    // Before anything is created: an invalid --timeout, or a Cloud named by one
+    // URL only, is a usage error.
+    const timeoutMs = this.waitTimeoutMs(flags);
     const { dashboardUrl: dashboard } = resolveOauthClient(this.env);
     await this.logIn(flags.login);
     const client = this.managementClient;
@@ -104,8 +106,9 @@ Logs in with a browser when no session exists, creating an account if needed. Th
             },
             (onProgress) =>
               waitForProject(client, start.id, {
-                timeoutMs: this.waitTimeoutMs(flags),
+                timeoutMs,
                 onProgress,
+                finalStatuses: SETTLED_STATUSES,
               }),
           );
     if (project.status !== "running" || project.url == null) {
@@ -172,8 +175,12 @@ Logs in with a browser when no session exists, creating an account if needed. Th
   }): Promise<Project> {
     const client = this.managementClient;
     const name = flags.name ?? defaultName();
+    // Not `readTeamNames`: it turns an API error into no team, and `onlyTeam`
+    // would then report a usage error.
     const [teams, regions, resources] = await Promise.all([
-      readTeamNames(client),
+      everyPage((query) => listTeams({ client, query })).then(
+        (all) => new Map(all.map((team) => [team.id, team.name])),
+      ),
       everyPage((query) => listRegions({ client, query })),
       everyPage((query) => listResources({ client, query })),
     ]);
