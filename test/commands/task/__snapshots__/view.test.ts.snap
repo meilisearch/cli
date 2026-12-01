@@ -3,7 +3,7 @@
 exports[`meili task view > passes the 404 of an unknown task through and exits 4 1`] = `
 {
   "exitCode": 4,
-  "stderr": "{"error":{"code":"task_not_found","type":"invalid_request","message":"Task \`7\` not found.","link":"https://docs.meilisearch.com/errors#task_not_found"}}
+  "stderr": "{"error":{"code":"task_not_found","type":"invalid_request","message":"Task \`7\` not found.","link":"https://docs.meilisearch.com/errors#task_not_found","hint":"Run \`meili task list\` to see the tasks."}}
 ",
   "stdout": "",
 }

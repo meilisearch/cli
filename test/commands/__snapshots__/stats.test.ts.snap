@@ -3,7 +3,7 @@
 exports[`meili stats > passes the API error of a missing index through and exits 4 1`] = `
 {
   "exitCode": 4,
-  "stderr": "{"error":{"code":"index_not_found","type":"invalid_request","message":"Index \`missing\` not found.","link":"https://docs.meilisearch.com/errors#index_not_found"}}
+  "stderr": "{"error":{"code":"index_not_found","type":"invalid_request","message":"Index \`missing\` not found.","link":"https://docs.meilisearch.com/errors#index_not_found","hint":"Run \`meili index list\` to see the available indexes."}}
 ",
   "stdout": "",
 }

@@ -82,16 +82,37 @@ describe("MeiliCliError", () => {
 describe("toRenderedError", () => {
   it("passes Meilisearch API errors through and maps the exit code from the status", () => {
     const notFound = toRenderedError(apiError(404));
-    expect(notFound.body).toEqual(apiBody);
+    expect(notFound.body).toEqual({
+      ...apiBody,
+      hint: "Run `meili index list` to see the available indexes.",
+    });
     expect(notFound.exitCode).toBe(4);
 
-    const forbidden = toRenderedError(apiError(403));
-    expect(forbidden.exitCode).toBe(3);
-    expect(forbidden.body.hint).toContain("--project-api-key");
+    expect(toRenderedError(apiError(403)).exitCode).toBe(3);
 
     expect(toRenderedError(apiError(401)).exitCode).toBe(3);
     expect(toRenderedError(apiError(500)).exitCode).toBe(1);
     expect(toRenderedError(apiError(400)).exitCode).toBe(1);
+  });
+
+  it("gives the hint of the code first, then the hint of the status", () => {
+    const missingKey = { ...apiBody, code: "missing_authorization_header", message: "No key." };
+    expect(toRenderedError(apiError(401, missingKey)).body.hint).toBe(
+      "Provide an API key with `--project-api-key <key>`.",
+    );
+    const invalidKey = { ...apiBody, code: "invalid_api_key", message: "Invalid key." };
+    expect(toRenderedError(apiError(403, invalidKey)).body.hint).toBe(
+      "Give another key with `--project-api-key <key>`, or change the key of the project with `meili config update -p <name> --project-api-key <key>`.",
+    );
+    expect(toRenderedError(apiError(400, { ...apiBody, code: "bad_request" })).body.hint).toBe(
+      undefined,
+    );
+  });
+
+  it("gives the hint of the command before the hint of the code", () => {
+    const error = new ManagementApiError(404, { ...apiBody, code: "index_not_found" }, "u");
+    error.hint = "Run `meili trial start --name <name>`.";
+    expect(toRenderedError(error).body.hint).toBe("Run `meili trial start --name <name>`.");
   });
 
   it("treats an HTTP error without a Meilisearch body as a connection problem", () => {
@@ -114,6 +135,7 @@ describe("toRenderedError", () => {
       code: "cli_network",
       type: "cli",
       message: "Cannot connect to http://localhost:9999/health: connect ECONNREFUSED ::1:9999.",
+      hint: "Check that Meilisearch runs at this URL. `meili config list` shows the URL of each project.",
     });
     expect(rendered.exitCode).toBe(6);
   });

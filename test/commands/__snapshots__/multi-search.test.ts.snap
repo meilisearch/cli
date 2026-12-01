@@ -3,7 +3,7 @@
 exports[`meili multi-search > passes the API error of a missing index through, which the route answers 400 1`] = `
 {
   "exitCode": 1,
-  "stderr": "{"error":{"code":"index_not_found","type":"invalid_request","message":"Inside \`.queries[0]\`: Index \`missing\` not found.","link":"https://docs.meilisearch.com/errors#index_not_found"}}
+  "stderr": "{"error":{"code":"index_not_found","type":"invalid_request","message":"Inside \`.queries[0]\`: Index \`missing\` not found.","link":"https://docs.meilisearch.com/errors#index_not_found","hint":"Run \`meili index list\` to see the available indexes."}}
 ",
   "stdout": "",
 }

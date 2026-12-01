@@ -1,6 +1,9 @@
 /** docs/contract/output.md against errors.ts: codes and exit codes, both ways. */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { CLI_ERROR_CODES, EXIT_CODES } from "../../src/lib/errors.js";
+import { CLI_ERROR_CODES, CODE_HINTS, EXIT_CODES } from "../../src/lib/errors.js";
+import { PROJECT_ROOT } from "../helpers/run-command.js";
 import { codeSpans, readDoc, section, tableRows } from "./markdown.js";
 
 const outputDoc = readDoc("docs/contract/output.md");
@@ -10,6 +13,15 @@ describe("error codes", () => {
   it("cli_ codes of errors.ts are exactly the current list of output.md", () => {
     const documented = codeSpans(errorsSection).filter((span) => /^cli_[a-z_]+$/.test(span));
     expect(new Set(documented)).toEqual(new Set(Object.keys(CLI_ERROR_CODES)));
+  });
+});
+
+describe("hints by code", () => {
+  // A hint for a code that the API never returns would never show.
+  it("every code of CODE_HINTS is a code of the Meilisearch OpenAPI document", () => {
+    const spec = readFileSync(join(PROJECT_ROOT, "openapi", "meilisearch.json"), "utf8");
+    const unknown = Object.keys(CODE_HINTS).filter((code) => !spec.includes(`"${code}"`));
+    expect(unknown).toEqual([]);
   });
 });
 

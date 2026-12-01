@@ -147,16 +147,42 @@ export interface RenderedError {
 const HELP_SUFFIX = /\n?See more help with --help\.?\s*$/;
 
 /**
+ * The hint of an API error code, when the next command does not depend on the
+ * command that failed. It replaces the hint of the HTTP status: `invalid_api_key`
+ * is a 403, and its key is often in the config file, not in a flag.
+ */
+export const CODE_HINTS: Readonly<Record<string, string>> = {
+  index_not_found: "Run `meili index list` to see the available indexes.",
+  task_not_found: "Run `meili task list` to see the tasks.",
+  batch_not_found: "Run `meili batch list` to see the batches.",
+  api_key_not_found: "Run `meili key list` to see the API keys.",
+  document_not_found: "Run `meili document list --index <index>` to see the documents.",
+  missing_master_key: "Restart Meilisearch with a master key to manage API keys.",
+  invalid_api_key:
+    "Give another key with `--project-api-key <key>`, or change the key of the project with `meili config update -p <name> --project-api-key <key>`.",
+};
+
+/** The hint of a `cli_network` error on a Meilisearch project. */
+const MEILISEARCH_NETWORK_HINT =
+  "Check that Meilisearch runs at this URL. `meili config list` shows the URL of each project.";
+
+/**
  * Both APIs answer the same error object, so both are rendered the same way:
- * the body passed through, the API's hint for that status, and the exit code
- * of the status. No error body at all is a proxy or a wrong URL, not the API.
+ * the body passed through, a hint, and the exit code of the status. The hint
+ * of the command comes first, then the hint of the code, then the hint of the
+ * status. No error body at all is a proxy or a wrong URL, not the API.
  */
 function renderApiError(
   error: Error,
   status: number,
   url: string,
   sent: unknown,
-  api: { name: string; hint: (status: number) => string | undefined },
+  api: {
+    name: string;
+    hint: (status: number) => string | undefined;
+    commandHint?: string | undefined;
+    networkHint?: string;
+  },
 ): RenderedError {
   const body = parseErrorBody(sent);
   if (body === undefined) {
@@ -165,12 +191,13 @@ function renderApiError(
         code: "cli_network",
         type: "cli",
         message: `${serverName(url)} answered HTTP ${status} without a ${api.name} error body.`,
+        ...(api.networkHint === undefined ? {} : { hint: api.networkHint }),
       },
       exitCode: EXIT_CODES.network,
       stack: error.stack,
     };
   }
-  const hint = api.hint(status);
+  const hint = api.commandHint ?? CODE_HINTS[body.code] ?? api.hint(status);
   if (hint !== undefined) body.hint = hint;
   return { body, exitCode: apiExitCode(status), stack: error.stack };
 }
@@ -198,6 +225,7 @@ export function toRenderedError(
         status === 401 || status === 403
           ? "Provide an API key with `--project-api-key <key>`."
           : undefined,
+      networkHint: MEILISEARCH_NETWORK_HINT,
     });
   }
 
@@ -206,12 +234,12 @@ export function toRenderedError(
       name: "Management API",
       // A 403 is a right the account lacks: no new credential grants it.
       hint: (status) =>
-        error.hint ??
-        (status !== 401
+        status !== 401
           ? undefined
           : managementTokenFromEnv
             ? "Unset or replace `MEILI_MANAGEMENT_TOKEN`: it is used in place of the session of `meili auth login`."
-            : "Run `meili auth login` to log in again."),
+            : "Run `meili auth login` to log in again.",
+      commandHint: error.hint,
     });
   }
 
@@ -229,7 +257,12 @@ export function toRenderedError(
 
   if (error instanceof MeilisearchRequestError) {
     return {
-      body: { code: "cli_network", type: "cli", message: networkMessage(error) },
+      body: {
+        code: "cli_network",
+        type: "cli",
+        message: networkMessage(error),
+        hint: MEILISEARCH_NETWORK_HINT,
+      },
       exitCode: EXIT_CODES.network,
       stack: error.stack,
     };
