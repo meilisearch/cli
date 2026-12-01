@@ -1,6 +1,6 @@
 # ADR 0025: `meili trial start`, one command for a free trial of Meilisearch Cloud
 
-Status: accepted. Date: 2026-11-24.
+Status: accepted. Date: 2026-11-24. Supersedes one point of ADR 0018: in `meili --help`, a CLI resource with one command shows the summary of that command, not its verb.
 
 ## Context
 
@@ -26,6 +26,7 @@ Alternatives considered:
 - **Name.** `--name`, else the name of the current directory, cut to 40 characters, or `meilisearch-trial` when it is shorter than 3.
 - **Wait.** The command always waits until the project runs, so it has `--timeout` without `--wait`, not the `waitFlags` group. The default and `MEILI_TIMEOUT` are the same as for the other commands that wait.
 - **Errors.** The codes of the contract. A used trial is the API's `user_not_entitled_to_free_trial` (HTTP 422, so exit 1), passed through, with a CLI hint that names the next step. A name that the API refuses, for example a name the team already has, is its `validation_failed`, passed through, with a hint to give `--name`. A project `failed`, `update_failed` or `paused` is `cli_task_failed`, exit 7, without a wait: these statuses never become `running` without a human, so waiting and running the command again would loop. The hint gives the dashboard link. When no region offers a free trial, the command fails with `cli_usage`, exit 2, and the hint gives the paid plans.
+- **Help.** `trial` stays in the CLI commands of `meili --help`: it has no route of its own (ADR 0018). Its line shows the summary of `trial start`, "Start a free 14-day trial of Meilisearch Cloud.", because the verb `start` alone does not say that it is about the free trial. The rule covers every CLI resource with one command. A resource of an API, such as `region list`, keeps its verbs.
 - **Output.** One JSON object on stdout at the end, or its text in a terminal, as for every command (ADR 0023): `created`, `configProject`, `dashboardUrl`, and `project` as the API returns it, without the master key. The URL to approve and the progress go to stderr.
 - **Config file.** The project gets an entry named after it, `<name>-<id>` when the name is taken, with the master key. An entry that the file already has for the project is kept.
 

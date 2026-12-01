@@ -1,6 +1,6 @@
 # ADR 0018: Resource first, in the singular: `meili index list`
 
-Status: accepted. Date: 2026-11-04. Supersedes two points of ADR 0003: the grammar (the verb first, the plural resource, one command for the list and the unit routes), and the rule that only a wrong, ambiguous or colliding name gets an exception.
+Status: accepted. Date: 2026-11-04. Supersedes two points of ADR 0003: the grammar (the verb first, the plural resource, one command for the list and the unit routes), and the rule that only a wrong, ambiguous or colliding name gets an exception. One point is superseded by ADR 0025: in `meili --help`, a CLI resource with one command shows the summary of that command, not its verb.
 
 ## Context
 

@@ -88,10 +88,14 @@ export default class MeiliHelp extends Help {
     const sections = SECTIONS.map(([title, api]) => {
       const rows = [...byName]
         .filter(([, group]) => sectionOf(group) === api)
-        .map(([name, group]): [string, string] => [
-          name,
-          group[0]?.id === name ? (this.summary(group[0]) ?? "") : verbs(group),
-        ]);
+        .map(([name, group]): [string, string] => {
+          const [first] = group;
+          // The one command of a CLI resource, `trial start`, shows its summary:
+          // `start` alone does not say what it starts (ADR 0025).
+          const own =
+            first !== undefined && group.length === 1 && (first.id === name || api === "none");
+          return [name, own ? (this.summary(first) ?? "") : verbs(group)];
+        });
       return this.section(title, this.renderList(rows, { indentation: 2, spacer: "\n" }));
     });
     const variables = ENV_VARS.filter((variable) => variable.development !== true).map(

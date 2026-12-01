@@ -36,7 +36,7 @@ meili trial start
 meili index list --project <name>   # the name that trial start prints
 ```
 
-It asks no question. `--name`, `--region-id` and `--team-id` change the defaults. Run it again: it returns the same project and creates nothing.
+It asks no question. `--name`, `--region-id` and `--team-id` change the defaults.
 
 **1. Log in to Meilisearch Cloud**, once, in a browser:
 
