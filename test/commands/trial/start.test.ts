@@ -200,6 +200,27 @@ describe("meili trial start", () => {
     expect(JSON.parse(result.stderr)).toMatchSnapshot();
   });
 
+  it("passes the error of a refused name through, with --name as the next step", async () => {
+    newAccount();
+    server.use(
+      http.post(`${MANAGEMENT_URL}/api/v2/projects`, () =>
+        HttpResponse.json(
+          {
+            message: "Name has already been taken",
+            code: "validation_failed",
+            type: "invalid_request",
+            link: "https://www.meilisearch.com/docs/reference/management-api-errors#validation_failed",
+            details: [{ field: "name", code: "taken", message: "Name has already been taken" }],
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    const result = await runCommand(TrialStart, [], { env });
+    expect(result.exitCode).toBe(1);
+    expect(JSON.parse(result.stderr)).toMatchSnapshot();
+  });
+
   it("fails with cli_task_failed when the project fails", async () => {
     newAccount();
     server.use(managementHandlers.getProject([{ ...trialProject, status: "failed" }]));

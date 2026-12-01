@@ -11,6 +11,7 @@ import {
   byLatency,
   cloudEntry,
   everyPage,
+  isNameRefused,
   listCloudProjects,
   readTeamNames,
   waitForProject,
@@ -200,18 +201,14 @@ Logs in with a browser when no session exists, creating an account if needed. Th
     try {
       return await createProject({ client, body: { name, teamId, resourceId: resource.id } });
     } catch (error) {
-      if (
-        error instanceof ManagementApiError &&
+      const hint =
         apiErrorCode(error) === "user_not_entitled_to_free_trial"
-      ) {
-        throw new ManagementApiError(
-          error.status,
-          error.body,
-          error.url,
-          `Choose a plan at https://www.meilisearch.com/pricing, then run \`meili project add --name ${name} --team-id ${teamId} --resource-id <id> --sync-config --wait\`. \`meili resource list --region-id ${resource.regionId}\` lists the plans of the region.`,
-        );
-      }
-      throw error;
+          ? `Choose a plan at https://www.meilisearch.com/pricing, then run \`meili project add --name ${name} --team-id ${teamId} --resource-id <id> --sync-config --wait\`. \`meili resource list --region-id ${resource.regionId}\` lists the plans of the region.`
+          : isNameRefused(error)
+            ? "Give another name: `meili trial start --name <name>`."
+            : undefined;
+      if (hint === undefined || !(error instanceof ManagementApiError)) throw error;
+      throw new ManagementApiError(error.status, error.body, error.url, hint);
     }
   }
 }

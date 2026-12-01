@@ -20,6 +20,18 @@ exports[`meili trial start > fails with cli_auth_missing and no browser with --n
 }
 `;
 
+exports[`meili trial start > passes the error of a refused name through, with --name as the next step 1`] = `
+{
+  "error": {
+    "code": "validation_failed",
+    "hint": "Give another name: \`meili trial start --name <name>\`.",
+    "link": "https://www.meilisearch.com/docs/reference/management-api-errors#validation_failed",
+    "message": "Name has already been taken",
+    "type": "invalid_request",
+  },
+}
+`;
+
 exports[`meili trial start > passes the error of a used free trial through, with the next step 1`] = `
 {
   "error": {

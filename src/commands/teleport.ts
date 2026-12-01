@@ -20,18 +20,12 @@ import {
   byLatency,
   cloudOf,
   everyPage,
+  isNameRefused,
   type ReachableProject,
   waitForProject,
 } from "../lib/cloud-sync.js";
 import { assertNoProject, type ConfigFile, isProjectUrl, writeConfigFile } from "../lib/config.js";
-import {
-  apiErrorCode,
-  EXIT_CODES,
-  isRecord,
-  ManagementApiError,
-  MeiliCliError,
-  toRenderedError,
-} from "../lib/errors.js";
+import { apiErrorCode, EXIT_CODES, MeiliCliError, toRenderedError } from "../lib/errors.js";
 import { resolveOauthClient } from "../lib/session.js";
 import { isTaskFailure, isTaskFinal, pollUntil } from "../lib/tasks.js";
 import {
@@ -343,7 +337,8 @@ ${paint("dim", `Tip: ${tip.replaceAll("<name>", name)}`)}`;
           resourceId = await choosePlan(resources, "Your free trial is already used.");
           continue;
         }
-        if (isNameTaken(error)) {
+        // `askName` checks the length, so the team already has this name.
+        if (isNameRefused(error)) {
           problem(`Team ${team.name} already has a project ${name}.`);
           name = await askName(file, name);
           continue;
@@ -543,20 +538,6 @@ function describeResource(resource: Resource, estimation: number): string {
   ].filter((part) => part !== undefined);
   const note = resource.name === "XS" ? " (recommended for development only)" : "";
   return `${resource.name}: ${[...size, `about ${USD.format(estimation)} a month`].join(", ")}${note}`;
-}
-
-/**
- * A `validation_failed` on `name`. `askName` checks the length, so the only
- * rule left is that the team already has a project of this name.
- */
-function isNameTaken(error: unknown): boolean {
-  if (!(error instanceof ManagementApiError) || !isRecord(error.body)) return false;
-  const { code, details } = error.body;
-  return (
-    code === "validation_failed" &&
-    Array.isArray(details) &&
-    details.some((detail) => isRecord(detail) && detail.field === "name")
-  );
 }
 
 /** Follows the export task of the source, with the progress of its batch. */

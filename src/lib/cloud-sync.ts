@@ -14,7 +14,13 @@ import type { Pagination, Project, Region } from "./clients/management/generated
 import type { ManagementClient } from "./clients/management.js";
 import { regionLatency } from "./clients/ping.js";
 import { type CloudIdentifiers, type ProjectEntry, parseUrl } from "./config.js";
-import { ManagementApiError, MeiliCliError, toRenderedError, writeWarning } from "./errors.js";
+import {
+  isRecord,
+  ManagementApiError,
+  MeiliCliError,
+  toRenderedError,
+  writeWarning,
+} from "./errors.js";
 import { iteratePages, type OffsetQuery } from "./pagination.js";
 import { formatDuration, type PollOptions, pollUntil } from "./tasks.js";
 
@@ -188,5 +194,16 @@ export async function byLatency(
   );
   return measured.sort(
     (a, b) => (a.latency ?? Number.POSITIVE_INFINITY) - (b.latency ?? Number.POSITIVE_INFINITY),
+  );
+}
+
+/** A `validation_failed` on the field `name` of a project: a name the team already has, or an invalid one. */
+export function isNameRefused(error: unknown): boolean {
+  if (!(error instanceof ManagementApiError) || !isRecord(error.body)) return false;
+  const { code, details } = error.body;
+  return (
+    code === "validation_failed" &&
+    Array.isArray(details) &&
+    details.some((detail) => isRecord(detail) && detail.field === "name")
   );
 }
