@@ -150,7 +150,7 @@ export abstract class BaseCommand extends Command {
     "project-api-key": Flags.string({
       description: "Project API key. `-` reads it from stdin.",
       helpValue: "<key>",
-      parse: async (value) => (value === "-" ? readStdin() : value),
+      parse: async (value) => (value === "-" ? readStdin("project-api-key") : value),
     }),
     project: Flags.string({
       char: "p",

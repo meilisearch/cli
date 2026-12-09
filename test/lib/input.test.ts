@@ -46,6 +46,16 @@ describe("readJsonBody", () => {
     expect(readJsonBody({ file: "-" })).toEqual({ from: "stdin" });
   });
 
+  it("refuses --file - when --project-api-key - already read stdin", async () => {
+    // A fresh module: the tests above already read stdin for --file.
+    vi.resetModules();
+    const input = await import("../../src/lib/input.js");
+    expect(input.readStdin("project-api-key")).toBe('{"from":"stdin"}');
+    expect(() => input.readJsonBody({ file: "-" })).toThrow(
+      expect.objectContaining({ code: "cli_usage", exitCode: 2 }) as MeiliCliError,
+    );
+  });
+
   it("rejects text that is not JSON with cli_input_invalid", () => {
     expect(() => readJsonBody({ data: "{nope}" })).toThrow(
       expect.objectContaining({ code: "cli_input_invalid" }) as MeiliCliError,

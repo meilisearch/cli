@@ -38,7 +38,7 @@ Creates the file, owner-only, and refuses a name that exists. Talks to the Manag
     "project-api-key": Flags.string({
       description: "API key of the project. `-` reads it from stdin, out of the shell history.",
       helpValue: "<key>",
-      parse: async (value) => (value === "-" ? readStdin() : value),
+      parse: async (value) => (value === "-" ? readStdin("project-api-key") : value),
     }),
     ...BaseCommand.syncWithCloudFlags,
   };
