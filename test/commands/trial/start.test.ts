@@ -71,7 +71,8 @@ const trialProject: Project = {
   ...running,
   name: "my-app",
   resourceId: 12,
-  freeTrialEndsAt: "2026-12-08T17:00:00Z",
+  // Far in the future: a trial whose end has passed is no longer the account's trial.
+  freeTrialEndsAt: "2099-12-08T17:00:00Z",
   resource: { id: 12, name: "free_trial", plan: "free_trial", regionId: 2 },
 };
 
@@ -169,6 +170,18 @@ describe("meili trial start", () => {
     expect(readJson(path)).toMatchObject({
       projects: { "my-app-343": { url: trialProject.url, apiKey: "masterKey-343" } },
     });
+  });
+
+  it("creates a new free trial project when the one that exists has ended", async () => {
+    const received: ReceivedRequest[] = [];
+    newAccount(received, [{ ...trialProject, freeTrialEndsAt: "2020-01-01T00:00:00Z" }]);
+    const { env: configEnv } = tempConfig("trial-ended.json", {});
+    const result = await runCommand(TrialStart, ["--name", "my-app"], {
+      env: { ...env, ...configEnv },
+    });
+    expect(result.exitCode).toBe(0);
+    expect(received).toHaveLength(1);
+    expect(JSON.parse(result.stdout)).toMatchObject({ created: true });
   });
 
   it("refuses to choose a team for an account with several", async () => {
