@@ -175,10 +175,6 @@ export async function resolveManagementCredentials(
 }
 
 /**
- * The session, with a new access token when the stored one is spent. Writes the
- * new pair back, so the next command finds it fresh.
- */
-/**
  * Trades the refresh token for a new pair and writes it back, so the next
  * command finds it fresh. A server that answers without a new refresh token
  * keeps the one we have, rather than losing the session (RFC 6749, section 6).
