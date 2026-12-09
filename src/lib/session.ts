@@ -195,8 +195,14 @@ export async function refreshSession(path: string, session: Session): Promise<Se
     tokens = await refreshAccessToken(session, session.refreshToken);
   } catch (error) {
     // Another command may have spent this refresh token a moment ago, and written the new pair.
+    // A session of another Cloud is a new login, which the caller never checked.
     const stored = readCredentialsFile(path, () => {});
-    if (stored !== undefined && stored.refreshToken !== session.refreshToken && isFresh(stored)) {
+    if (
+      stored !== undefined &&
+      stored.managementUrl === session.managementUrl &&
+      stored.refreshToken !== session.refreshToken &&
+      isFresh(stored)
+    ) {
       return stored;
     }
     throw error;
