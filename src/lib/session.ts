@@ -9,7 +9,12 @@ import { rmSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { getMe } from "./clients/management/generated/sdk.gen.js";
 import { createManagementClient } from "./clients/management.js";
-import { type OauthClient, type OauthSession, refreshAccessToken } from "./clients/oauth.js";
+import {
+  type OauthClient,
+  type OauthSession,
+  type OauthTokens,
+  refreshAccessToken,
+} from "./clients/oauth.js";
 import {
   configFilePath,
   DEFAULT_MANAGEMENT_CLIENT_ID,
@@ -189,7 +194,17 @@ export async function refreshSession(path: string, session: Session): Promise<Se
       hint: "Run `meili auth login` to log in again.",
     });
   }
-  const tokens = await refreshAccessToken(session, session.refreshToken);
+  let tokens: OauthTokens;
+  try {
+    tokens = await refreshAccessToken(session, session.refreshToken);
+  } catch (error) {
+    // Another command may have spent this refresh token a moment ago, and written the new pair.
+    const stored = readCredentialsFile(path, () => {});
+    if (stored !== undefined && stored.refreshToken !== session.refreshToken && isFresh(stored)) {
+      return stored;
+    }
+    throw error;
+  }
   const refreshed: Session = {
     ...session,
     ...tokens,
@@ -199,11 +214,12 @@ export async function refreshSession(path: string, session: Session): Promise<Se
   return refreshed;
 }
 
+const isFresh = (session: Session): boolean =>
+  Date.parse(session.expiresAt) - Date.now() > EXPIRY_MARGIN_MS;
+
 /** The session, refreshed only when its access token is spent. */
 export function ensureFreshSession(path: string, session: Session): Promise<Session> {
-  if (Date.parse(session.expiresAt) - Date.now() > EXPIRY_MARGIN_MS)
-    return Promise.resolve(session);
-  return refreshSession(path, session);
+  return isFresh(session) ? Promise.resolve(session) : refreshSession(path, session);
 }
 
 /** The Cloud user of a session: the body of `GET /api/v2/me`. */
