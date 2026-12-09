@@ -11,11 +11,13 @@ import type { MeiliCliError } from "../../src/lib/errors.js";
 import {
   credentialsFilePath,
   readCredentialsFile,
+  refreshSession,
   removeCredentialsFile,
   resolveManagementCredentials,
   resolveOauthClient,
   writeCredentialsFile,
 } from "../../src/lib/session.js";
+import { startAuthorizationServer } from "../helpers/oauth-server.js";
 import { makeSession, sessionHome, storeSession } from "../helpers/session.js";
 
 /** A read that must not warn: an unexpected warning fails the test. */
@@ -190,6 +192,41 @@ describe("resolveManagementCredentials", () => {
         noWarning,
       ),
     ).rejects.toMatchObject({ code: "cli_config", exitCode: 2 });
+  });
+
+  it("refreshes an expired session and writes the new pair back", async () => {
+    const server = await startAuthorizationServer();
+    const env = sessionHome();
+    const path = storeSession(env, server.url, {
+      expiresAt: new Date(Date.now() - 1000).toISOString(),
+    });
+    server.accept("refresh-token-seed");
+    try {
+      const { token } = await resolveManagementCredentials(env, noWarning);
+      expect(token).not.toBe("access-token-seed");
+      expect(readCredentialsFile(path, noWarning)).toMatchObject({ accessToken: token });
+    } finally {
+      await server.close();
+    }
+  });
+
+  it("takes the pair another command wrote when its own refresh token is already spent", async () => {
+    const server = await startAuthorizationServer();
+    const env = sessionHome();
+    // The other command refreshed first: the file holds its new pair, and the server
+    // refuses the refresh token this command read before.
+    const path = storeSession(env, server.url, {
+      accessToken: "access-token-other",
+      refreshToken: "refresh-token-other",
+    });
+    const stale = makeSession(server.url, { expiresAt: new Date(Date.now() - 1000).toISOString() });
+    try {
+      await expect(refreshSession(path, stale)).resolves.toMatchObject({
+        accessToken: "access-token-other",
+      });
+    } finally {
+      await server.close();
+    }
   });
 
   it("refuses an expired session that carries no refresh token", async () => {
