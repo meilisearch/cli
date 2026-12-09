@@ -27,7 +27,7 @@ export const CLI_OWNED_FLAGS: readonly string[] = [
 ];
 
 /** Trailing path literals that are verbs (rule 1). A closed list: adding one is a contract change. */
-export const LITERAL_VERBS: readonly string[] = [
+const LITERAL_VERBS: readonly string[] = [
   "delete",
   "cancel",
   "compact",

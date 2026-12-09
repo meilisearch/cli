@@ -38,11 +38,9 @@ export const DEFAULT_MANAGEMENT_CLIENT_ID = "meilisearch-cli";
 /**
  * The table of docs/contract/config.md, in the same order. Rendered in `meili --help`.
  * `flag` names the flag that carries the same setting: the two share their name,
- * `MEILI_` plus the flag name in upper snake case (CLAUDE.md, rule 14).
- */
-/**
- * The variables of docs/contract/config.md. A `development` one is for working on
- * the CLI: `CONTRIBUTING.md` documents it, and `meili --help` leaves it out.
+ * `MEILI_` plus the flag name in upper snake case (CLAUDE.md, rule 14). A
+ * `development` one is for working on the CLI: `CONTRIBUTING.md` documents it,
+ * and `meili --help` leaves it out.
  */
 export const ENV_VARS: ReadonlyArray<{
   name: string;
@@ -414,7 +412,7 @@ export function maskSecret(value: string): string {
  * Body fields whose value is a secret, as listed in config.md. `apikey` is the
  * Management API's spelling, `masterKey` a Cloud project's key in the same API.
  */
-export const REDACTED_FIELDS: ReadonlySet<string> = new Set([
+const REDACTED_FIELDS: ReadonlySet<string> = new Set([
   "apiKey",
   "apikey",
   "masterKey",
