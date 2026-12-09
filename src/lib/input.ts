@@ -1,16 +1,23 @@
 import { readFileSync } from "node:fs";
 import { MeiliCliError } from "./errors.js";
 
-let stdin: string | undefined;
+let stdin: { flag: string; text: string } | undefined;
 
 /**
  * Stdin to its end, without the trailing newline, read once per process: oclif
- * parses the flags in `init` and again in `run`. Called only when a flag is
+ * parses the flags in `init` and again in `run`. Called only when `flag` is
  * given as `-`: a command never reads stdin otherwise (docs/contract/output.md).
+ * A second flag given as `-` would receive the same text, so it is `cli_usage`.
  */
-export function readStdin(): string {
-  stdin ??= readFileSync(0, "utf8").replace(/\r?\n$/, "");
-  return stdin;
+export function readStdin(flag: string): string {
+  stdin ??= { flag, text: readFileSync(0, "utf8").replace(/\r?\n$/, "") };
+  if (stdin.flag !== flag) {
+    throw new MeiliCliError(
+      "cli_usage",
+      `\`--${stdin.flag} -\` and \`--${flag} -\` both read stdin: only one flag can.`,
+    );
+  }
+  return stdin.text;
 }
 
 /** The shared group `BaseCommand.bodyInputFlags`, as a command receives it. */
@@ -73,7 +80,7 @@ function bodySource(flags: BodyInputFlagValues): string {
 }
 
 function readBodyFile(path: string): string {
-  if (path === "-") return readStdin();
+  if (path === "-") return readStdin("file");
   try {
     return readFileSync(path, "utf8");
   } catch (cause) {

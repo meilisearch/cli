@@ -38,7 +38,7 @@ Changes the fields given, and refuses a name that does not exist. Talks to the M
     "project-api-key": Flags.string({
       description: "New API key of the project. `-` reads it from stdin, out of the shell history.",
       helpValue: "<key>",
-      parse: async (value) => (value === "-" ? readStdin() : value),
+      parse: async (value) => (value === "-" ? readStdin("project-api-key") : value),
     }),
     ...BaseCommand.syncWithCloudFlags,
   };
