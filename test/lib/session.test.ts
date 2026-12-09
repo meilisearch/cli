@@ -229,6 +229,19 @@ describe("resolveManagementCredentials", () => {
     }
   });
 
+  it("does not take a session of another Cloud that the file holds after a refused refresh", async () => {
+    const server = await startAuthorizationServer();
+    const env = sessionHome();
+    // Someone logged in to another Cloud meanwhile: the command must not switch to it.
+    const path = storeSession(env, "https://other.test", { refreshToken: "refresh-token-other" });
+    const stale = makeSession(server.url, { expiresAt: new Date(Date.now() - 1000).toISOString() });
+    try {
+      await expect(refreshSession(path, stale)).rejects.toMatchObject({ code: "cli_auth_failed" });
+    } finally {
+      await server.close();
+    }
+  });
+
   it("refuses an expired session that carries no refresh token", async () => {
     const env = sessionHome();
     storeSession(env, URL, {
