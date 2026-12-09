@@ -1,5 +1,12 @@
 # @meilisearch/cli
 
+## 0.6.1
+
+### Patch Changes
+
+- Fix the management commands: two of them run at once no longer fail after the session expires. ([#110](https://github.com/meilisearch/cli/pull/110))
+- Fix `--project-api-key -` with `--file -`: refuses both, since stdin holds one value. ([#111](https://github.com/meilisearch/cli/pull/111))
+
 ## 0.6.0
 
 ### Minor Changes
