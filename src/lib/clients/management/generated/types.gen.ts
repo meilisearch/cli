@@ -846,7 +846,7 @@ export type RotateProjectMasterKeyError = RotateProjectMasterKeyErrors[keyof Rot
 
 export type RotateProjectMasterKeyResponses = {
     /**
-     * Master key rotated, instance restarting
+     * Master key rotated, instance restarting. The project `status` stays `running` during the restart: send requests to the instance with the new master key until they succeed
      */
     202: Project;
 };
@@ -893,7 +893,7 @@ export type ChangeProjectPlanError = ChangeProjectPlanErrors[keyof ChangeProject
 
 export type ChangeProjectPlanResponses = {
     /**
-     * Plan change started
+     * Plan change started. Poll `GET /api/v2/projects/{projectId}` until `status` is `running`, or `failed` if the change failed
      */
     202: Project;
 };
@@ -987,7 +987,7 @@ export type UpgradeProjectVersionError = UpgradeProjectVersionErrors[keyof Upgra
 
 export type UpgradeProjectVersionResponses = {
     /**
-     * Version upgrade started
+     * Version upgrade started. Poll `GET /api/v2/projects/{projectId}` until `status` is `running`, or `update_failed` if the upgrade failed
      */
     202: Project;
 };

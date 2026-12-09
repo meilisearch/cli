@@ -122,6 +122,8 @@ export const getOrganization = <ThrowOnError extends boolean = true>(options: Op
  * Update organization
  *
  * Renames an organization. Only the organization owner can update it.
+ *
+ * The request is idempotent: sending it again with the same body gives the same result.
  */
 export const updateOrganization = <ThrowOnError extends boolean = true>(options: Options<UpdateOrganizationData, ThrowOnError>): RequestResult<UpdateOrganizationResponses, UpdateOrganizationErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<UpdateOrganizationResponses, UpdateOrganizationErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
@@ -186,6 +188,8 @@ export const getProjectMasterKey = <ThrowOnError extends boolean = true>(options
  * Rotate project master key
  *
  * Generates a new master key and restarts the instance to apply it. The previous master key and every API key derived from it stop working.
+ *
+ * Do not retry blindly: every request generates a new master key and restarts the instance again. After an uncertain result, read the current key with `GET /api/v2/projects/{projectId}/master-key`.
  */
 export const rotateProjectMasterKey = <ThrowOnError extends boolean = true>(options: Options<RotateProjectMasterKeyData, ThrowOnError>): RequestResult<RotateProjectMasterKeyResponses, RotateProjectMasterKeyErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<RotateProjectMasterKeyResponses, RotateProjectMasterKeyErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
@@ -206,6 +210,8 @@ export const rotateProjectMasterKey = <ThrowOnError extends boolean = true>(opti
  * Update project plan
  *
  * Moves a project to another resource, which sets its machine size and plan. The change runs in the background: the project `status` is `changing_plan` until it is done. Only the team owner or the organization owner can change the plan.
+ *
+ * Retrying is safe: a second request is rejected while the change runs (`change_plan_action_in_progress`) or once the project has this resource (`change_plan_resource_invalid`).
  */
 export const changeProjectPlan = <ThrowOnError extends boolean = true>(options: Options<ChangeProjectPlanData, ThrowOnError>): RequestResult<ChangeProjectPlanResponses, ChangeProjectPlanErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<ChangeProjectPlanResponses, ChangeProjectPlanErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
@@ -250,6 +256,8 @@ export const getProjectUsage = <ThrowOnError extends boolean = true>(options: Op
  * Upgrade project version
  *
  * Upgrades a project to a newer Meilisearch version. The upgrade runs in the background: the project `status` is `updating` until it is done. Downgrades are not supported: once upgraded, a project cannot go back to an older version. The project must be `running`.
+ *
+ * Retrying is safe: a second request is rejected while the upgrade runs (`project_cannot_be_updated`) or once the project runs this version (`project_update_same_version`).
  */
 export const upgradeProjectVersion = <ThrowOnError extends boolean = true>(options: Options<UpgradeProjectVersionData, ThrowOnError>): RequestResult<UpgradeProjectVersionResponses, UpgradeProjectVersionErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<UpgradeProjectVersionResponses, UpgradeProjectVersionErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
@@ -294,6 +302,8 @@ export const listProjects = <ThrowOnError extends boolean = true>(options?: Opti
  * Create project
  *
  * Creates a Meilisearch project in a team. The response contains the master key. The instance is deployed in the background: its `status` is `creating` until it is `running`.
+ *
+ * Retrying is safe: project names are unique in a team, so a second request with the same `name` is rejected. After an uncertain result, list the projects to find it.
  */
 export const createProject = <ThrowOnError extends boolean = true>(options: Options<CreateProjectData, ThrowOnError>): RequestResult<CreateProjectResponses, CreateProjectErrors, ThrowOnError, 'data'> => (options.client ?? client).post<CreateProjectResponses, CreateProjectErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
@@ -358,6 +368,8 @@ export const getProject = <ThrowOnError extends boolean = true>(options: Options
  * Update project
  *
  * Renames a project. To change its plan or its Meilisearch version, use the dedicated routes.
+ *
+ * The request is idempotent: sending it again with the same body gives the same result.
  */
 export const updateProject = <ThrowOnError extends boolean = true>(options: Options<UpdateProjectData, ThrowOnError>): RequestResult<UpdateProjectResponses, UpdateProjectErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<UpdateProjectResponses, UpdateProjectErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
@@ -442,6 +454,8 @@ export const listTeamMembers = <ThrowOnError extends boolean = true>(options: Op
  * Add team member
  *
  * Adds a user to a team by email and notifies them. A user without a Meilisearch Cloud account stays a pending invitation until they sign up. Only the team owner or the organization owner can add members.
+ *
+ * Retrying is safe: a second request for the same email is rejected with `team_user_already_invited` or `team_user_is_member_already`.
  */
 export const inviteTeamMember = <ThrowOnError extends boolean = true>(options: Options<InviteTeamMemberData, ThrowOnError>): RequestResult<InviteTeamMemberResponses, InviteTeamMemberErrors, ThrowOnError, 'data'> => (options.client ?? client).post<InviteTeamMemberResponses, InviteTeamMemberErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
@@ -506,6 +520,8 @@ export const listTeams = <ThrowOnError extends boolean = true>(options?: Options
  * Create team
  *
  * Creates a team in an organization, owned by the authenticated user. Only the organization owner can create teams.
+ *
+ * Do not retry blindly: team names are not unique, so a second request creates a second team. After an uncertain result, list the teams to check whether it was created.
  */
 export const createTeam = <ThrowOnError extends boolean = true>(options: Options<CreateTeamData, ThrowOnError>): RequestResult<CreateTeamResponses, CreateTeamErrors, ThrowOnError, 'data'> => (options.client ?? client).post<CreateTeamResponses, CreateTeamErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
@@ -570,6 +586,8 @@ export const getTeam = <ThrowOnError extends boolean = true>(options: Options<Ge
  * Update team
  *
  * Renames a team or transfers its ownership to one of its members. Only the team owner or the organization owner can update it.
+ *
+ * The request is idempotent: sending it again with the same body gives the same result.
  */
 export const updateTeam = <ThrowOnError extends boolean = true>(options: Options<UpdateTeamData, ThrowOnError>): RequestResult<UpdateTeamResponses, UpdateTeamErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<UpdateTeamResponses, UpdateTeamErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',
