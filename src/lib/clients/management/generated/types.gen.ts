@@ -230,6 +230,10 @@ export type Resource = {
      */
     vcpu?: number | null;
     /**
+     * `false` when the resource is for staging and development: it is only monitored during working hours. Our team is alerted automatically, 24/7, if a production-ready resource becomes unavailable.
+     */
+    productionReady: boolean;
+    /**
      * Plan and pricing of the resource. `null` when the resource has no public plan.
      */
     fullPlan?: {
@@ -444,6 +448,127 @@ export type ProjectCostItem = {
      * Equal to `quantity` × `unitPrice`.
      */
     amount: number;
+};
+
+/**
+ * An add-on a project can enable, and its state on the project.
+ */
+export type Addon = {
+    /**
+     * Stable identifier of the add-on, used in its URL.
+     */
+    key: string;
+    /**
+     * Name of the add-on.
+     */
+    name: string;
+    /**
+     * Description of the add-on.
+     */
+    description: string | null;
+    /**
+     * How the add-on is billed: `flat` per add-on, `per_unit` per unit of `quantity`, or `metered` on usage.
+     */
+    pricingModel: 'flat' | 'per_unit' | 'metered';
+    /**
+     * Group of add-ons it belongs to. `null` for a standalone add-on.
+     */
+    groupKey: string | null;
+    /**
+     * Role in its group. Enabling a `primary` add-on enables its `secondary` ones, and removing it removes them.
+     */
+    groupRole: 'standalone' | 'primary' | 'secondary';
+    /**
+     * Price of the add-on: the one it is billed at when enabled, otherwise the one it would be billed at. `null` when it has no price for this project.
+     */
+    price: {
+        /**
+         * Price of one unit, in cents of USD.
+         */
+        unitAmount: number;
+        /**
+         * Items included in each unit, e.g. rules per pack.
+         */
+        includedQuantity: number | null;
+        /**
+         * Billing interval.
+         */
+        interval: string;
+    } | null;
+    /**
+     * Whether the add-on is enabled on the project.
+     */
+    enabled: boolean;
+    /**
+     * State of the add-on on the project. `provisioning` while it is being enabled, `scheduled_for_disabled` until `activeEndsAt` after its removal. `null` when it is not enabled.
+     */
+    state: 'provisioning' | 'active' | 'scheduled_for_disabled' | 'terminating' | 'disabled' | null;
+    /**
+     * Number of units billed. `null` when the add-on is not enabled.
+     */
+    quantity: number | null;
+    /**
+     * Number of units from the next billing period, when a decrease waits for it. `null` when the add-on is not enabled.
+     */
+    targetQuantity: number | null;
+    /**
+     * Settings of the add-on. `null` when it is not enabled.
+     */
+    config: {
+        [key: string]: unknown;
+    } | null;
+    /**
+     * Date the add-on became active. `null` until then.
+     */
+    enabledAt: string | null;
+    /**
+     * Date a removed add-on ends at. `null` unless it was removed.
+     */
+    activeEndsAt: string | null;
+};
+
+/**
+ * Active search rules of a project, and how many can be. Inactive rules are not limited.
+ */
+export type SearchRulesQuota = {
+    /**
+     * Number of active rules.
+     */
+    activeRules: number;
+    /**
+     * Maximum number of active rules: 3 without the `search_rules` add-on, otherwise the rules of its pack and of the `search_rules_extra` packs.
+     */
+    activeRulesLimit: number;
+    /**
+     * Whether the `search_rules` add-on is enabled.
+     */
+    addonEnabled: boolean;
+};
+
+/**
+ * Task the Meilisearch engine enqueued for the change, as it returns it. Follow it with the `GET /tasks/{taskUid}` route of the instance.
+ */
+export type EngineTask = {
+    /**
+     * Id of the task on the instance.
+     */
+    taskUid: number;
+    /**
+     * Index of the task. `null` for a rule.
+     */
+    indexUid?: string | null;
+    /**
+     * Status of the task.
+     */
+    status: string;
+    /**
+     * Type of the task.
+     */
+    type: string;
+    /**
+     * Date the task was enqueued.
+     */
+    enqueuedAt: string;
 };
 
 export type ProjectCost = {
@@ -726,6 +851,195 @@ export type UpdateOrganizationResponses = {
 
 export type UpdateOrganizationResponse = UpdateOrganizationResponses[keyof UpdateOrganizationResponses];
 
+export type ListProjectAddonsData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the project.
+         */
+        projectId: number;
+    };
+    query?: {
+        /**
+         * Number of items to skip.
+         */
+        offset?: number;
+        /**
+         * Maximum number of items to return. Values above the maximum are capped to it.
+         */
+        limit?: number;
+    };
+    url: '/api/v2/projects/{projectId}/addons';
+};
+
+export type ListProjectAddonsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type ListProjectAddonsError = ListProjectAddonsErrors[keyof ListProjectAddonsErrors];
+
+export type ListProjectAddonsResponses = {
+    /**
+     * Paginated list of add-ons
+     */
+    200: Pagination & {
+        /**
+         * Items of the current page.
+         */
+        results: Array<Addon>;
+    };
+};
+
+export type ListProjectAddonsResponse = ListProjectAddonsResponses[keyof ListProjectAddonsResponses];
+
+export type RemoveProjectAddonData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the project.
+         */
+        projectId: number;
+        /**
+         * The `key` of the add-on, as returned by the add-ons list.
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{projectId}/addons/{key}';
+};
+
+export type RemoveProjectAddonErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type RemoveProjectAddonError = RemoveProjectAddonErrors[keyof RemoveProjectAddonErrors];
+
+export type RemoveProjectAddonResponses = {
+    /**
+     * Add-on removed
+     */
+    202: Addon;
+};
+
+export type RemoveProjectAddonResponse = RemoveProjectAddonResponses[keyof RemoveProjectAddonResponses];
+
+export type GetProjectAddonData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the project.
+         */
+        projectId: number;
+        /**
+         * The `key` of the add-on, as returned by the add-ons list.
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{projectId}/addons/{key}';
+};
+
+export type GetProjectAddonErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+};
+
+export type GetProjectAddonError = GetProjectAddonErrors[keyof GetProjectAddonErrors];
+
+export type GetProjectAddonResponses = {
+    /**
+     * Add-on
+     */
+    200: Addon;
+};
+
+export type GetProjectAddonResponse = GetProjectAddonResponses[keyof GetProjectAddonResponses];
+
+export type UpdateProjectAddonData = {
+    body?: {
+        /**
+         * Number of units, for `per_unit` add-ons. Defaults to 1 when enabling.
+         */
+        quantity?: number;
+        /**
+         * Settings of the add-on. Defaults to an empty object when enabling. `included_quantity` is set by Meilisearch and can not be changed.
+         */
+        config?: {
+            [key: string]: unknown;
+        };
+    };
+    path: {
+        /**
+         * Id of the project.
+         */
+        projectId: number;
+        /**
+         * The `key` of the add-on, as returned by the add-ons list.
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{projectId}/addons/{key}';
+};
+
+export type UpdateProjectAddonErrors = {
+    /**
+     * Bad Request
+     */
+    400: Error;
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Content
+     */
+    422: Error;
+};
+
+export type UpdateProjectAddonError = UpdateProjectAddonErrors[keyof UpdateProjectAddonErrors];
+
+export type UpdateProjectAddonResponses = {
+    /**
+     * Add-on enabled or updated
+     */
+    202: Addon;
+};
+
+export type UpdateProjectAddonResponse = UpdateProjectAddonResponses[keyof UpdateProjectAddonResponses];
+
 export type GetProjectCostData = {
     body?: never;
     path: {
@@ -857,6 +1171,8 @@ export type ChangeProjectPlanData = {
     body: {
         /**
          * Id of the new resource, as listed by `GET /resources`.
+         *
+         * XS resources are for staging and development: they are only monitored during working hours. Use S or larger for production.
          */
         resourceId: number;
     };
@@ -899,6 +1215,163 @@ export type ChangeProjectPlanResponses = {
 };
 
 export type ChangeProjectPlanResponse = ChangeProjectPlanResponses[keyof ChangeProjectPlanResponses];
+
+export type DeleteSearchRuleData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the project.
+         */
+        projectId: number;
+        /**
+         * Unique identifier of the rule.
+         */
+        uid: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{projectId}/search-rules/{uid}';
+};
+
+export type DeleteSearchRuleErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Content
+     */
+    422: Error;
+};
+
+export type DeleteSearchRuleError = DeleteSearchRuleErrors[keyof DeleteSearchRuleErrors];
+
+export type DeleteSearchRuleResponses = {
+    /**
+     * Deletion enqueued
+     */
+    202: EngineTask;
+};
+
+export type DeleteSearchRuleResponse = DeleteSearchRuleResponses[keyof DeleteSearchRuleResponses];
+
+export type UpdateSearchRuleData = {
+    body: {
+        /**
+         * Description of the rule.
+         */
+        description?: string | null;
+        /**
+         * Order among the rules: a lower one wins over a higher one.
+         */
+        precedence?: number | null;
+        /**
+         * Whether the rule applies.
+         */
+        active?: boolean;
+        /**
+         * When the rule applies, as Meilisearch takes them.
+         */
+        conditions?: {
+            [key: string]: unknown;
+        };
+        /**
+         * What the rule does, as Meilisearch takes them: an object of `pin` and `scale` actions from Meilisearch v1.54, an array of `{ selector, action }` pins before.
+         */
+        actions?: {
+            [key: string]: unknown;
+        } | Array<{
+            [key: string]: unknown;
+        }>;
+    };
+    path: {
+        /**
+         * Id of the project.
+         */
+        projectId: number;
+        /**
+         * Unique identifier of the rule.
+         */
+        uid: string;
+    };
+    query?: never;
+    url: '/api/v2/projects/{projectId}/search-rules/{uid}';
+};
+
+export type UpdateSearchRuleErrors = {
+    /**
+     * Bad Request
+     */
+    400: Error;
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Forbidden
+     */
+    403: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Content
+     */
+    422: Error;
+};
+
+export type UpdateSearchRuleError = UpdateSearchRuleErrors[keyof UpdateSearchRuleErrors];
+
+export type UpdateSearchRuleResponses = {
+    /**
+     * Change enqueued
+     */
+    202: EngineTask;
+};
+
+export type UpdateSearchRuleResponse = UpdateSearchRuleResponses[keyof UpdateSearchRuleResponses];
+
+export type GetSearchRulesQuotaData = {
+    body?: never;
+    path: {
+        /**
+         * Id of the project.
+         */
+        projectId: number;
+    };
+    query?: never;
+    url: '/api/v2/projects/{projectId}/search-rules/quota';
+};
+
+export type GetSearchRulesQuotaErrors = {
+    /**
+     * Unauthorized
+     */
+    401: Error;
+    /**
+     * Not Found
+     */
+    404: Error;
+    /**
+     * Unprocessable Content
+     */
+    422: Error;
+};
+
+export type GetSearchRulesQuotaError = GetSearchRulesQuotaErrors[keyof GetSearchRulesQuotaErrors];
+
+export type GetSearchRulesQuotaResponses = {
+    /**
+     * Search rules quota
+     */
+    200: SearchRulesQuota;
+};
+
+export type GetSearchRulesQuotaResponse = GetSearchRulesQuotaResponses[keyof GetSearchRulesQuotaResponses];
 
 export type GetProjectUsageData = {
     body?: never;
@@ -1057,6 +1530,8 @@ export type CreateProjectData = {
         teamId: number;
         /**
          * Id of a resource, as listed by `GET /resources`. Sets the region, machine size, and plan.
+         *
+         * XS resources are for staging and development: they are only monitored during working hours. Use S or larger for production.
          */
         resourceId: number;
         /**

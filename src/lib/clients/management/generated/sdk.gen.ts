@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.js';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.js';
-import type { ChangeProjectPlanData, ChangeProjectPlanErrors, ChangeProjectPlanResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateTeamData, CreateTeamErrors, CreateTeamResponses, DeleteOrganizationData, DeleteOrganizationErrors, DeleteOrganizationResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteTeamData, DeleteTeamErrors, DeleteTeamResponses, GetMeData, GetMeErrors, GetMeResponses, GetOrganizationData, GetOrganizationErrors, GetOrganizationResponses, GetProjectCostData, GetProjectCostErrors, GetProjectCostResponses, GetProjectData, GetProjectErrors, GetProjectMasterKeyData, GetProjectMasterKeyErrors, GetProjectMasterKeyResponses, GetProjectResponses, GetProjectUsageData, GetProjectUsageErrors, GetProjectUsageResponses, GetTeamData, GetTeamErrors, GetTeamResponses, InviteTeamMemberData, InviteTeamMemberErrors, InviteTeamMemberResponses, ListMeilisearchVersionsData, ListMeilisearchVersionsErrors, ListMeilisearchVersionsResponses, ListOrganizationsData, ListOrganizationsErrors, ListOrganizationsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListRegionsData, ListRegionsErrors, ListRegionsResponses, ListResourcesData, ListResourcesErrors, ListResourcesResponses, ListTeamMembersData, ListTeamMembersErrors, ListTeamMembersResponses, ListTeamsData, ListTeamsErrors, ListTeamsResponses, RemoveTeamMemberData, RemoveTeamMemberErrors, RemoveTeamMemberResponses, RotateProjectMasterKeyData, RotateProjectMasterKeyErrors, RotateProjectMasterKeyResponses, UpdateOrganizationData, UpdateOrganizationErrors, UpdateOrganizationResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateTeamData, UpdateTeamErrors, UpdateTeamResponses, UpgradeProjectVersionData, UpgradeProjectVersionErrors, UpgradeProjectVersionResponses } from './types.gen.js';
+import type { ChangeProjectPlanData, ChangeProjectPlanErrors, ChangeProjectPlanResponses, CreateProjectData, CreateProjectErrors, CreateProjectResponses, CreateTeamData, CreateTeamErrors, CreateTeamResponses, DeleteOrganizationData, DeleteOrganizationErrors, DeleteOrganizationResponses, DeleteProjectData, DeleteProjectErrors, DeleteProjectResponses, DeleteSearchRuleData, DeleteSearchRuleErrors, DeleteSearchRuleResponses, DeleteTeamData, DeleteTeamErrors, DeleteTeamResponses, GetMeData, GetMeErrors, GetMeResponses, GetOrganizationData, GetOrganizationErrors, GetOrganizationResponses, GetProjectAddonData, GetProjectAddonErrors, GetProjectAddonResponses, GetProjectCostData, GetProjectCostErrors, GetProjectCostResponses, GetProjectData, GetProjectErrors, GetProjectMasterKeyData, GetProjectMasterKeyErrors, GetProjectMasterKeyResponses, GetProjectResponses, GetProjectUsageData, GetProjectUsageErrors, GetProjectUsageResponses, GetSearchRulesQuotaData, GetSearchRulesQuotaErrors, GetSearchRulesQuotaResponses, GetTeamData, GetTeamErrors, GetTeamResponses, InviteTeamMemberData, InviteTeamMemberErrors, InviteTeamMemberResponses, ListMeilisearchVersionsData, ListMeilisearchVersionsErrors, ListMeilisearchVersionsResponses, ListOrganizationsData, ListOrganizationsErrors, ListOrganizationsResponses, ListProjectAddonsData, ListProjectAddonsErrors, ListProjectAddonsResponses, ListProjectsData, ListProjectsErrors, ListProjectsResponses, ListRegionsData, ListRegionsErrors, ListRegionsResponses, ListResourcesData, ListResourcesErrors, ListResourcesResponses, ListTeamMembersData, ListTeamMembersErrors, ListTeamMembersResponses, ListTeamsData, ListTeamsErrors, ListTeamsResponses, RemoveProjectAddonData, RemoveProjectAddonErrors, RemoveProjectAddonResponses, RemoveTeamMemberData, RemoveTeamMemberErrors, RemoveTeamMemberResponses, RotateProjectMasterKeyData, RotateProjectMasterKeyErrors, RotateProjectMasterKeyResponses, UpdateOrganizationData, UpdateOrganizationErrors, UpdateOrganizationResponses, UpdateProjectAddonData, UpdateProjectAddonErrors, UpdateProjectAddonResponses, UpdateProjectData, UpdateProjectErrors, UpdateProjectResponses, UpdateSearchRuleData, UpdateSearchRuleErrors, UpdateSearchRuleResponses, UpdateTeamData, UpdateTeamErrors, UpdateTeamResponses, UpgradeProjectVersionData, UpgradeProjectVersionErrors, UpgradeProjectVersionResponses } from './types.gen.js';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -145,6 +145,90 @@ export const updateOrganization = <ThrowOnError extends boolean = true>(options:
 });
 
 /**
+ * List project addons
+ *
+ * Lists the add-ons of a project: the ones it can enable, with their price, and the enabled ones, with their quantity. An organization that is not self-serve only sees the add-ons assigned to it.
+ */
+export const listProjectAddons = <ThrowOnError extends boolean = true>(options: Options<ListProjectAddonsData, ThrowOnError>): RequestResult<ListProjectAddonsResponses, ListProjectAddonsErrors, ThrowOnError, 'data'> => (options.client ?? client).get<ListProjectAddonsResponses, ListProjectAddonsErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{
+            key: 'personal_access_token',
+            scheme: 'bearer',
+            type: 'http'
+        }, {
+            key: 'oauth2',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/v2/projects/{projectId}/addons',
+    ...options
+});
+
+/**
+ * Remove project addon
+ *
+ * Removes an add-on from a project. An add-on billed without proration stays active until the end of the billing period (`state` `scheduled_for_disabled` until `activeEndsAt`), the others end now. Only the team owner or the organization owner can change add-ons.
+ */
+export const removeProjectAddon = <ThrowOnError extends boolean = true>(options: Options<RemoveProjectAddonData, ThrowOnError>): RequestResult<RemoveProjectAddonResponses, RemoveProjectAddonErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<RemoveProjectAddonResponses, RemoveProjectAddonErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{
+            key: 'personal_access_token',
+            scheme: 'bearer',
+            type: 'http'
+        }, {
+            key: 'oauth2',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/v2/projects/{projectId}/addons/{key}',
+    ...options
+});
+
+/**
+ * Get project addon
+ *
+ * Returns an add-on of a project, with its price and, when it is enabled, its state and quantity.
+ */
+export const getProjectAddon = <ThrowOnError extends boolean = true>(options: Options<GetProjectAddonData, ThrowOnError>): RequestResult<GetProjectAddonResponses, GetProjectAddonErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GetProjectAddonResponses, GetProjectAddonErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{
+            key: 'personal_access_token',
+            scheme: 'bearer',
+            type: 'http'
+        }, {
+            key: 'oauth2',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/v2/projects/{projectId}/addons/{key}',
+    ...options
+});
+
+/**
+ * Update project addon
+ *
+ * Enables an add-on on a project, or changes the quantity or the config of the enabled one. The add-on is added to the organization subscription: the organization must be self-serve and have its billing information. Enabling runs in the background: the `state` is `provisioning` until it is done. A field left out keeps its current value. Only the team owner or the organization owner can change add-ons.
+ */
+export const updateProjectAddon = <ThrowOnError extends boolean = true>(options: Options<UpdateProjectAddonData, ThrowOnError>): RequestResult<UpdateProjectAddonResponses, UpdateProjectAddonErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<UpdateProjectAddonResponses, UpdateProjectAddonErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{
+            key: 'personal_access_token',
+            scheme: 'bearer',
+            type: 'http'
+        }, {
+            key: 'oauth2',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/v2/projects/{projectId}/addons/{key}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
  * Get project cost
  *
  * Returns a gross estimation of the cost of a project usage over the window: quantity × unit price of the project plan, before free tiers shared across the organization, discounts and taxes. The window is the same as the usage one.
@@ -230,6 +314,70 @@ export const changeProjectPlan = <ThrowOnError extends boolean = true>(options: 
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Delete search rule
+ *
+ * Deletes a search rule of a project. The deletion is enqueued even when the rule does not exist: read the task to know its outcome. The project must be running Meilisearch v1.50 or later.
+ */
+export const deleteSearchRule = <ThrowOnError extends boolean = true>(options: Options<DeleteSearchRuleData, ThrowOnError>): RequestResult<DeleteSearchRuleResponses, DeleteSearchRuleErrors, ThrowOnError, 'data'> => (options.client ?? client).delete<DeleteSearchRuleResponses, DeleteSearchRuleErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{
+            key: 'personal_access_token',
+            scheme: 'bearer',
+            type: 'http'
+        }, {
+            key: 'oauth2',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/v2/projects/{projectId}/search-rules/{uid}',
+    ...options
+});
+
+/**
+ * Update search rule
+ *
+ * Creates or updates a search rule of a project, with the body of the Meilisearch `PATCH /dynamic-search-rules/{uid}` route: a field left out keeps its current value. Turns on the `dynamicSearchRules` experimental feature of the instance when it is off. Activating a rule is refused once the active rules of the project reach its quota (see `GET /projects/{projectId}/search-rules/quota`). Read the rules from the instance itself. The project must be running Meilisearch v1.50 or later.
+ */
+export const updateSearchRule = <ThrowOnError extends boolean = true>(options: Options<UpdateSearchRuleData, ThrowOnError>): RequestResult<UpdateSearchRuleResponses, UpdateSearchRuleErrors, ThrowOnError, 'data'> => (options.client ?? client).patch<UpdateSearchRuleResponses, UpdateSearchRuleErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{
+            key: 'personal_access_token',
+            scheme: 'bearer',
+            type: 'http'
+        }, {
+            key: 'oauth2',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/v2/projects/{projectId}/search-rules/{uid}',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get search rules quota
+ *
+ * Returns how many search rules of a project are active, and how many can be. Enable the `search_rules` add-on, then add `search_rules_extra` packs, to raise the limit.
+ */
+export const getSearchRulesQuota = <ThrowOnError extends boolean = true>(options: Options<GetSearchRulesQuotaData, ThrowOnError>): RequestResult<GetSearchRulesQuotaResponses, GetSearchRulesQuotaErrors, ThrowOnError, 'data'> => (options.client ?? client).get<GetSearchRulesQuotaResponses, GetSearchRulesQuotaErrors, ThrowOnError, 'data'>({
+    responseStyle: 'data',
+    security: [{
+            key: 'personal_access_token',
+            scheme: 'bearer',
+            type: 'http'
+        }, {
+            key: 'oauth2',
+            scheme: 'bearer',
+            type: 'http'
+        }],
+    url: '/api/v2/projects/{projectId}/search-rules/quota',
+    ...options
 });
 
 /**
@@ -414,6 +562,8 @@ export const listRegions = <ThrowOnError extends boolean = true>(options?: Optio
  * List resources
  *
  * Lists the machine sizes and plans you can create a project with or move a project to, with the pricing of public plans.
+ *
+ * For S resources and larger, our team is alerted automatically, 24/7, if the service becomes unavailable. XS resources are for staging and development: they are only monitored during working hours.
  */
 export const listResources = <ThrowOnError extends boolean = true>(options?: Options<ListResourcesData, ThrowOnError>): RequestResult<ListResourcesResponses, ListResourcesErrors, ThrowOnError, 'data'> => (options?.client ?? client).get<ListResourcesResponses, ListResourcesErrors, ThrowOnError, 'data'>({
     responseStyle: 'data',

@@ -58,9 +58,10 @@ const trialOf = (regionId: number): Resource => ({
   name: "free_trial",
   plan: "free_trial",
   regionId,
+  productionReady: true,
 });
 const resources: Resource[] = [
-  { id: 3, name: "build", plan: "build_plan", regionId: 2 },
+  { id: 3, name: "build", plan: "build_plan", regionId: 2, productionReady: true },
   trialOf(1),
   trialOf(2),
   trialOf(3),
@@ -73,7 +74,7 @@ const trialProject: Project = {
   resourceId: 12,
   // Far in the future: a trial whose end has passed is no longer the account's trial.
   freeTrialEndsAt: "2099-12-08T17:00:00Z",
-  resource: { id: 12, name: "free_trial", plan: "free_trial", regionId: 2 },
+  resource: { id: 12, name: "free_trial", plan: "free_trial", regionId: 2, productionReady: true },
 };
 
 /** What a new account answers: its user, one team, no project, the regions and their resources. */
@@ -271,7 +272,9 @@ describe("meili trial start", () => {
   it("says when no region offers a free trial", async () => {
     newAccount();
     server.use(
-      managementHandlers.listResources([{ id: 3, name: "build", plan: "build_plan", regionId: 2 }]),
+      managementHandlers.listResources([
+        { id: 3, name: "build", plan: "build_plan", regionId: 2, productionReady: true },
+      ]),
     );
     const result = await runCommand(TrialStart, ["--name", "my-app"], { env });
     expect(result.exitCode).toBe(2);

@@ -35,7 +35,14 @@ export const project: Project = {
   status: "running",
   paused: false,
   createdAt: "2026-10-14T10:00:00Z",
-  resource: { id: 3, name: "build", displayName: "Build", plan: "build_plan", regionId: 1 },
+  resource: {
+    id: 3,
+    name: "build",
+    displayName: "Build",
+    plan: "build_plan",
+    regionId: 1,
+    productionReady: true,
+  },
 };
 
 /** The resource of `project`, as `GET /api/v2/resources` returns it. */
@@ -45,6 +52,7 @@ export const resource: Resource = {
   displayName: "Build",
   plan: "build_plan",
   regionId: 1,
+  productionReady: true,
   storage: 10,
   memory: 1,
   vcpu: 0.5,

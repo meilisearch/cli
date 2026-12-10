@@ -13,7 +13,7 @@ exports[`meili resource list > lists the resources in the envelope the API retur
 {
   "exitCode": 0,
   "stderr": "",
-  "stdout": "{"offset":0,"limit":20,"total":2,"results":[{"id":3,"name":"build","displayName":"Build","plan":"build_plan","regionId":1,"storage":10,"memory":1,"vcpu":0.5,"fullPlan":null},{"id":7,"name":"build","displayName":"Build","plan":"build_plan","regionId":2,"storage":10,"memory":1,"vcpu":0.5,"fullPlan":null}]}
+  "stdout": "{"offset":0,"limit":20,"total":2,"results":[{"id":3,"name":"build","displayName":"Build","plan":"build_plan","regionId":1,"productionReady":true,"storage":10,"memory":1,"vcpu":0.5,"fullPlan":null},{"id":7,"name":"build","displayName":"Build","plan":"build_plan","regionId":2,"productionReady":true,"storage":10,"memory":1,"vcpu":0.5,"fullPlan":null}]}
 ",
 }
 `;
