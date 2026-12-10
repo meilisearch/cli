@@ -4,7 +4,7 @@ exports[`meili trial start > creates a free trial project in the closest region,
 {
   "exitCode": 0,
   "stderr": "",
-  "stdout": "{"created":true,"configProject":"my-app","dashboardUrl":"https://dashboard.test/teams/12/projects/343","project":{"id":343,"name":"my-app","projectUid":"ms-abc","url":"https://ms-abc.sfo.meilisearch.io","teamId":12,"resourceId":12,"msVersion":"v1.54.0","readOnly":false,"status":"running","paused":false,"createdAt":"2026-10-14T10:00:00Z","resource":{"id":12,"name":"free_trial","plan":"free_trial","regionId":2},"freeTrialEndsAt":"2099-12-08T17:00:00Z"}}
+  "stdout": "{"created":true,"configProject":"my-app","dashboardUrl":"https://dashboard.test/teams/12/projects/343","project":{"id":343,"name":"my-app","projectUid":"ms-abc","url":"https://ms-abc.sfo.meilisearch.io","teamId":12,"resourceId":12,"msVersion":"v1.54.0","readOnly":false,"status":"running","paused":false,"createdAt":"2026-10-14T10:00:00Z","resource":{"id":12,"name":"free_trial","plan":"free_trial","regionId":2,"productionReady":true},"freeTrialEndsAt":"2099-12-08T17:00:00Z"}}
 ",
 }
 `;

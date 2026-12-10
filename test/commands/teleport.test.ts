@@ -59,7 +59,13 @@ const DASHBOARD_URL = "https://dashboard.test";
 const env = { ...managementEnv, MEILI_MANAGEMENT_DASHBOARD_URL: DASHBOARD_URL };
 const DESTINATION_URL = project.url as string;
 
-const trial: Resource = { id: 6, name: "free_trial", plan: "free_trial", regionId: 2 };
+const trial: Resource = {
+  id: 6,
+  name: "free_trial",
+  plan: "free_trial",
+  regionId: 2,
+  productionReady: true,
+};
 /** A resource of the region, and the plan the dashboard prices it with. */
 function resource(
   id: number,
@@ -72,6 +78,7 @@ function resource(
     name,
     plan: kind === "base" ? "build_plan" : "resource_based_plan",
     regionId: 2,
+    productionReady: name !== "XS",
     vcpu: 2,
     memory: 1,
     storage: 50,

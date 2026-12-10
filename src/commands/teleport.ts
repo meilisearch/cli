@@ -541,7 +541,7 @@ function describeResource(resource: Resource, estimation: number): string {
     resource.memory == null ? undefined : `${resource.memory} GB RAM`,
     resource.storage == null ? undefined : `${resource.storage} GB storage`,
   ].filter((part) => part !== undefined);
-  const note = resource.name === "XS" ? " (recommended for development only)" : "";
+  const note = !resource.productionReady ? " (recommended for development only)" : "";
   return `${resource.name}: ${[...size, `about ${USD.format(estimation)} a month`].join(", ")}${note}`;
 }
 
