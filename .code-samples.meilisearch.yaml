@@ -508,6 +508,11 @@ add_movies_json_1: |-
     --project-url MEILISEARCH_URL --project-api-key API_KEY \
     --index movies --file movies.json
 getting_started_add_documents: |-
+  # Install the CLI with npm:
+  # npm install -g @meilisearch/cli
+  # Or with Homebrew:
+  # brew install meilisearch/tap/meili
+
   meili document add \
     --project-url MEILISEARCH_URL --project-api-key aSampleMasterKey \
     --index movies \
