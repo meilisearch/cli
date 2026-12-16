@@ -838,8 +838,9 @@ image_search_multimodal_settings_1: |-
     --embedders '{
       "MULTIMODAL_EMBEDDER_NAME": {
         "source": "rest",
-        "url": "https://api.voyageai.com/v1/multimodal-embeddings",
+        "url": "https://api.voyageai.com/v1/multimodalembeddings",
         "apiKey": "VOYAGE_API_KEY",
+        "dimensions": 1024,
         "indexingFragments": {
           "TEXTUAL_FRAGMENT_NAME": {
             "value": {
@@ -1159,6 +1160,1074 @@ rbac_multi_level_1: |-
     --index documents \
     --q sensitive \
     --filter '_foreign(access, (user = "jeremy@meilisearch.com" AND roles IN ["editor", "owner"]) OR (teams IN ["product", "engineering"] AND roles IN ["editor"]))'
+add_and_update_documents_1: |-
+  meili document add \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --data '[
+      { "id": 1, "title": "Movie One" },
+      { "id": 2, "title": "Movie Two" },
+      { "id": 3, "title": "Movie Three" }
+    ]'
+add_and_update_documents_2: |-
+  meili document add \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --skip-creation \
+    --data '[
+      { "id": 1, "title": "Updated Title" },
+      { "id": 99999, "title": "This document does not exist" }
+    ]'
+add_and_update_documents_3: |-
+  meili document list \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --ids id1,id2,id3
+attributes_to_search_on_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q adventure --attributes-to-search-on title
+basic_search_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --q galaxy
+basic_search_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --q galxy
+basic_search_3: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --q 'dark knight'
+basic_search_4: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q action --limit 5 --offset 10
+binary_quantization_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --embedders '{"default":{"binaryQuantized":true}}'
+binary_quantization_2: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --embedders '{
+      "default": {
+        "source": "openAi",
+        "apiKey": "OPEN_AI_API_KEY",
+        "model": "text-embedding-3-large",
+        "binaryQuantized": true
+      }
+    }'
+boost_results_across_indexes_1: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{}' \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "wireless headphones",
+        "federationOptions": { "weight": 1.5 }
+      },
+      {
+        "indexUid": "blog_posts",
+        "q": "wireless headphones",
+        "federationOptions": { "weight": 0.8 }
+      }
+    ]'
+build_faceted_navigation_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index books \
+    --q classic --filter 'genres = Classics' \
+    --facets genres,language,rating
+build_faceted_navigation_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index books \
+    --q classic \
+    --filter 'genres = Classics AND language = English AND rating >= 4' \
+    --facets genres,language,rating
+build_unified_search_bar_1: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "running shoes",
+        "limit": 4,
+        "attributesToRetrieve": ["id", "name", "price", "image_url"]
+      },
+      {
+        "indexUid": "articles",
+        "q": "running shoes",
+        "limit": 3,
+        "attributesToRetrieve": ["id", "title", "excerpt"]
+      },
+      {
+        "indexUid": "users",
+        "q": "running shoes",
+        "limit": 2,
+        "attributesToRetrieve": ["id", "username", "avatar_url"]
+      }
+    ]'
+build_unified_search_bar_2: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{}' \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "running shoes",
+        "federationOptions": { "weight": 1.2 }
+      },
+      { "indexUid": "articles", "q": "running shoes" },
+      { "indexUid": "users", "q": "running shoes" }
+    ]'
+cloudflare_embedder_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --embedders '{
+      "cloudflare": {
+        "source": "rest",
+        "apiKey": "<CLOUDFLARE_API_KEY>",
+        "dimensions": 384,
+        "documentTemplate": "A product named '\''{{doc.name}}'\'': {{doc.description}}",
+        "url": "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/ai/run/@cf/baai/bge-small-en-v1.5",
+        "request": { "text": ["{{text}}", "{{..}}"] },
+        "response": { "result": { "data": ["{{embedding}}", "{{..}}"] } }
+      }
+    }'
+combine_filters_and_sort_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --filterable-attributes genres,release_date \
+    --sortable-attributes rating,release_date
+combine_filters_and_sort_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q '' --filter 'genres = Action' --sort rating:desc
+combine_filters_and_sort_3: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q hero --filter 'genres = Action AND rating > 7.0' \
+    --sort release_date:desc
+combine_filters_and_sort_4: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index restaurants \
+    --q pizza --filter '_geoRadius(45.472735, 9.184019, 2000)' \
+    --sort rating:desc
+combine_filters_and_sort_5: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q '' --filter 'genres = Action' \
+    --sort rating:desc,release_date:desc
+combine_text_and_image_search_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --embedders '{
+      "text": {
+        "source": "openAi",
+        "apiKey": "OPEN_AI_API_KEY",
+        "model": "text-embedding-3-small",
+        "documentTemplate": "A product called {{doc.name}}: {{doc.description}}"
+      },
+      "image": {
+        "source": "rest",
+        "url": "https://api.voyageai.com/v1/multimodalembeddings",
+        "apiKey": "VOYAGE_API_KEY",
+        "dimensions": 1024,
+        "indexingFragments": {
+          "image": {
+            "value": {
+              "content": [
+                { "type": "image_url", "image_url": "{{doc.image_url}}" }
+              ]
+            }
+          }
+        },
+        "searchFragments": {
+          "image": {
+            "value": {
+              "content": [
+                { "type": "image_url", "image_url": "{{media.image}}" }
+              ]
+            }
+          }
+        },
+        "request": {
+          "inputs": ["{{fragment}}", "{{..}}"],
+          "model": "voyage-multimodal-3"
+        },
+        "response": {
+          "data": [{ "embedding": "{{embedding}}" }, "{{..}}"]
+        }
+      }
+    }'
+combine_text_and_image_search_2: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{}' \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "comfortable running shoes",
+        "hybrid": { "embedder": "text", "semanticRatio": 0.8 }
+      },
+      {
+        "indexUid": "products",
+        "media": { "image": "https://example.com/red-sneaker.jpg" },
+        "hybrid": { "embedder": "image", "semanticRatio": 1.0 }
+      }
+    ]'
+combine_text_and_image_search_3: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{}' \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "comfortable running shoes",
+        "hybrid": { "embedder": "text", "semanticRatio": 0.8 },
+        "federationOptions": { "weight": 1.0 }
+      },
+      {
+        "indexUid": "products",
+        "media": { "image": "https://example.com/red-sneaker.jpg" },
+        "hybrid": { "embedder": "image", "semanticRatio": 1.0 },
+        "federationOptions": { "weight": 0.5 }
+      }
+    ]'
+combine_text_and_image_search_4: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{}' \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "red running shoes",
+        "hybrid": { "embedder": "text", "semanticRatio": 0.0 },
+        "federationOptions": { "weight": 1.0 }
+      },
+      {
+        "indexUid": "products",
+        "q": "red running shoes",
+        "hybrid": { "embedder": "text", "semanticRatio": 1.0 },
+        "federationOptions": { "weight": 0.8 }
+      },
+      {
+        "indexUid": "products",
+        "media": { "image": "https://example.com/red-sneaker.jpg" },
+        "hybrid": { "embedder": "image", "semanticRatio": 1.0 },
+        "federationOptions": { "weight": 0.5 }
+      }
+    ]'
+combine_text_and_image_search_5: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{}' \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "summer dress",
+        "hybrid": { "embedder": "text", "semanticRatio": 0.7 },
+        "federationOptions": { "weight": 1.0 }
+      },
+      {
+        "indexUid": "inspiration",
+        "media": { "image": "https://example.com/summer-outfit.jpg" },
+        "hybrid": { "embedder": "image", "semanticRatio": 1.0 },
+        "federationOptions": { "weight": 0.6 }
+      }
+    ]'
+composite_embedders_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --embedders '{
+      "hybrid": {
+        "source": "composite",
+        "searchEmbedder": {
+          "source": "huggingFace",
+          "model": "BAAI/bge-base-en-v1.5"
+        },
+        "indexingEmbedder": {
+          "source": "rest",
+          "url": "https://your-embedding-api.example.com/embed",
+          "request": { "input": "{{text}}" },
+          "response": { "data": [{ "embedding": "{{embedding}}" }] },
+          "dimensions": 768
+        }
+      }
+    }'
+composite_embedders_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'feel-good adventure movie' \
+    --hybrid '{"semanticRatio":0.7,"embedder":"hybrid"}'
+configure_cohere_embedder_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --embedders '{
+      "my-cohere": {
+        "source": "rest",
+        "url": "https://api.cohere.com/v1/embed",
+        "apiKey": "COHERE_API_KEY",
+        "dimensions": 1024,
+        "documentTemplate": "A product named '\''{{doc.name}}'\'' described as '\''{{doc.description}}'\''",
+        "request": {
+          "model": "embed-english-v3.0",
+          "texts": ["{{text}}", "{{..}}"],
+          "input_type": "search_document"
+        },
+        "response": { "embeddings": ["{{embedding}}", "{{..}}"] }
+      }
+    }'
+configure_granular_filters_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --data '{
+      "filterableAttributes": [
+        {
+          "attributePatterns": ["genre", "artist"],
+          "features": {
+            "facetSearch": true,
+            "filter": { "equality": true, "comparison": false }
+          }
+        },
+        {
+          "attributePatterns": ["price", "rating"],
+          "features": {
+            "facetSearch": false,
+            "filter": { "equality": true, "comparison": true }
+          }
+        }
+      ]
+    }'
+configure_huggingface_embedder_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --embedders '{
+      "my-hf": {
+        "source": "huggingFace",
+        "model": "BAAI/bge-base-en-v1.5",
+        "documentTemplate": "A product named '\''{{doc.name}}'\'' described as '\''{{doc.description}}'\''"
+      }
+    }'
+configure_openai_embedder_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --embedders '{
+      "my-openai": {
+        "source": "openAi",
+        "model": "text-embedding-3-small",
+        "apiKey": "OPEN_AI_API_KEY",
+        "documentTemplate": "A product named '\''{{doc.name}}'\'' described as '\''{{doc.description}}'\''"
+      }
+    }'
+debug_search_performance_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --q glass --show-performance-details
+debug_search_performance_2: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --queries '[
+      { "indexUid": "movies", "q": "glass", "showPerformanceDetails": true },
+      { "indexUid": "actors", "q": "samuel", "showPerformanceDetails": true }
+    ]'
+debug_search_performance_3: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{"showPerformanceDetails":true}' \
+    --queries '[
+      { "indexUid": "movies", "q": "glass" },
+      { "indexUid": "books", "q": "glass" }
+    ]'
+debug_search_performance_4: |-
+  meili similar \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --id 143 --embedder EMBEDDER_NAME \
+    --show-performance-details
+delete_documents_at_scale_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index listings \
+    --filterable-attributes status,expires_at
+delete_documents_at_scale_2: |-
+  meili document delete \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --filter "status = 'archived'" --yes
+delete_documents_at_scale_3: |-
+  meili document delete \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --ids id1,id2,id3,id4,id5 --yes
+document_relations_1: |-
+  meili document add \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index actors \
+    --data '[
+      { "id": 1, "name": "Tom Hanks", "born": 1956 },
+      { "id": 2, "name": "Robin Wright", "born": 1966 },
+      { "id": 3, "name": "Gary Sinise", "born": 1955 }
+    ]'
+document_relations_2: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --foreign-keys '[{ "fieldName": "actors", "foreignIndexUid": "actors" }]'
+document_relations_3: |-
+  meili document add \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --data '[
+      { "id": 1, "title": "Forrest Gump", "actors": [1, 2, 3] },
+      { "id": 2, "title": "Cast Away", "actors": [1] }
+    ]'
+document_relations_4: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --q forrest
+export_data_1: |-
+  meili export \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --url https://destination-instance.example.com \
+    --api-key destination-api-key
+federated_search_add_documents_1: |-
+  meili document add \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index profiles --file crm-profiles.json
+federated_search_distinct_1: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{"distinct":"client_name"}' \
+    --queries '[
+      { "indexUid": "profiles", "q": "Nguyen" },
+      { "indexUid": "chats", "q": "Nguyen" },
+      { "indexUid": "tickets", "q": "Nguyen" }
+    ]'
+federated_search_filterable_attributes_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index profiles \
+    --filterable-attributes client_name
+federated_search_pagination_1: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{"page":2,"hitsPerPage":10}' \
+    --queries '[
+      { "indexUid": "profiles", "q": "Nguyen" },
+      { "indexUid": "chats", "q": "Nguyen" },
+      { "indexUid": "tickets", "q": "Nguyen" }
+    ]'
+filter_by_geo_bounding_box_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index restaurants \
+    --filter '_geoBoundingBox([45.494181, 9.214024], [45.449484, 9.179175]) AND type = pizza'
+filter_by_geo_polygon_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index restaurants \
+    --filter '_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190])'
+filter_by_geo_polygon_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index restaurants \
+    --filter '_geoPolygon([45.495, 9.175], [45.495, 9.205], [45.475, 9.215], [45.450, 9.195], [45.460, 9.165])'
+filter_by_geo_polygon_3: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index restaurants \
+    --filter '_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190]) AND type = pizza'
+filter_by_geo_polygon_4: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index restaurants \
+    --filter '_geoPolygon([45.490, 9.170], [45.490, 9.210], [45.450, 9.190]) AND _geoRadius(45.472735, 9.184019, 1000)'
+generate_user_context_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --q 'running shoes' \
+    --data '{
+      "personalize": {
+        "userContext": "Prefers lightweight trail running shoes from Salomon or Hoka, mid-range budget, runs 30 miles per week."
+      }
+    }'
+good_practices_settings_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --searchable-attributes title,overview \
+    --filterable-attributes genre,release_year \
+    --sortable-attributes release_year,rating
+handle_large_facet_cardinality_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --faceting '{"maxValuesPerFacet":200}'
+handle_large_facet_cardinality_2: |-
+  meili facet-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --facet-name brand --facet-query ni
+handle_large_facet_cardinality_3: |-
+  meili facet-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --facet-name brand --facet-query ni --q 'running shoes'
+handle_large_facet_cardinality_4: |-
+  meili facet-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --facet-name brand --facet-query ni --q 'running shoes' \
+    --filter 'price < 200'
+handle_large_facet_cardinality_5: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --faceting '{"sortFacetValuesBy":{"brand":"count"}}'
+highlight_search_results_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q knight --attributes-to-highlight title,overview
+highlight_search_results_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q knight --attributes-to-highlight '*'
+highlight_search_results_3: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q knight --attributes-to-highlight title \
+    --highlight-pre-tag '<strong class="highlight">' \
+    --highlight-post-tag '</strong>'
+highlight_search_results_4: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q battle --attributes-to-crop overview --crop-length 20
+highlight_search_results_5: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q mystery --attributes-to-crop overview:40,tagline:10
+highlight_search_results_6: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q mystery --attributes-to-crop overview --crop-marker ' [...]'
+highlight_search_results_7: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'space adventure' \
+    --attributes-to-highlight title,overview \
+    --attributes-to-crop overview --crop-length 25 \
+    --highlight-pre-tag '<mark>' --highlight-post-tag '</mark>' \
+    --crop-marker '...'
+huggingface_gpu_embedders_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --embedders '{"default":{"source":"huggingFace"}}'
+image_search_multimodal_search_image_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --hybrid '{"embedder":"MULTIMODAL_EMBEDDER_NAME"}' \
+    --data '{
+      "media": {
+        "image": { "mime": "image/jpeg", "data": "<BASE64_ENCODED_IMAGE>" }
+      }
+    }'
+import_large_datasets_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --searchable-attributes title,description \
+    --filterable-attributes category,price \
+    --sortable-attributes price,created_at
+import_large_datasets_3: |-
+  meili task list \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index-ids products --statuses enqueued,processing
+indexing_getting_started_search_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --q wonder
+indexing_performance_stats_1: |-
+  meili stats \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --show-internal-database-sizes --size-format human
+jina_embedder_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --embedders '{
+      "jina": {
+        "source": "rest",
+        "apiKey": "<JINA_API_KEY>",
+        "dimensions": 1024,
+        "documentTemplate": "A product named '\''{{doc.name}}'\'': {{doc.description}}",
+        "url": "https://api.jina.ai/v1/embeddings",
+        "request": {
+          "model": "jina-embeddings-v5-text-small",
+          "input": ["{{text}}", "{{..}}"]
+        },
+        "response": {
+          "data": [{ "embedding": "{{embedding}}" }, "{{..}}"]
+        }
+      }
+    }'
+manage_api_keys_1: |-
+  meili key add \
+    --project-url MEILISEARCH_URL --project-api-key MASTER_KEY \
+    --description 'Search-only key for products index' \
+    --actions search --indexes products \
+    --expires-at 2030-12-31T00:00:00Z
+manage_api_keys_2: |-
+  meili key add \
+    --project-url MEILISEARCH_URL --project-api-key MASTER_KEY \
+    --description 'Documents admin for products and reviews' \
+    --actions documents.add,documents.get,documents.delete \
+    --indexes products,reviews --expires-at null
+manage_api_keys_3: |-
+  meili key add \
+    --project-url MEILISEARCH_URL --project-api-key MASTER_KEY \
+    --description 'Rotating search key - Q1 2030' \
+    --actions search --indexes '*' \
+    --expires-at 2030-04-01T00:00:00Z
+meilisearch_importer_1: |-
+  meili stats \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products
+meilisearch_importer_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products --q test
+migration_filterable_sortable_settings_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --filterable-attributes category,price,status,_geo \
+    --sortable-attributes price,created_at,_geo
+monitor_tasks_custom_metadata_1: |-
+  meili document add \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --custom-metadata batch-2026-03-daily-update \
+    --data '[
+      { "id": 1, "title": "Movie One" },
+      { "id": 2, "title": "Movie Two" }
+    ]'
+multiple_embedders_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --embedders '{
+      "text": {
+        "source": "openAi",
+        "apiKey": "OPEN_AI_API_KEY",
+        "model": "text-embedding-3-small"
+      },
+      "image": {
+        "source": "rest",
+        "url": "https://api.voyageai.com/v1/multimodalembeddings",
+        "apiKey": "VOYAGE_API_KEY",
+        "dimensions": 1024,
+        "indexingFragments": {
+          "poster": {
+            "value": {
+              "content": [
+                { "type": "image_url", "image_url": "{{doc.poster_url}}" }
+              ]
+            }
+          }
+        },
+        "searchFragments": {
+          "image": {
+            "value": {
+              "content": [
+                { "type": "image_url", "image_url": "{{media.image}}" }
+              ]
+            }
+          }
+        },
+        "request": {
+          "inputs": ["{{fragment}}", "{{..}}"],
+          "model": "voyage-multimodal-3"
+        },
+        "response": {
+          "data": [{ "embedding": "{{embedding}}" }, "{{..}}"]
+        }
+      }
+    }'
+multiple_embedders_2: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{}' \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "running shoes",
+        "hybrid": { "embedder": "text", "semanticRatio": 0.0 },
+        "federationOptions": { "weight": 1.0 }
+      },
+      {
+        "indexUid": "products",
+        "q": "running shoes",
+        "hybrid": { "embedder": "text", "semanticRatio": 1.0 },
+        "federationOptions": { "weight": 0.8 }
+      },
+      {
+        "indexUid": "products",
+        "media": { "image": "https://example.com/shoe.jpg" },
+        "hybrid": { "embedder": "image", "semanticRatio": 1.0 },
+        "federationOptions": { "weight": 0.5 }
+      }
+    ]'
+multiple_embedders_3: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --q 'comfortable running shoes' \
+    --hybrid '{"embedder":"text","semanticRatio":0.5}'
+multiple_embedders_4: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --hybrid '{"embedder":"image","semanticRatio":1.0}' \
+    --data '{"media":{"image":"https://example.com/shoe.jpg"}}'
+performance_tuning_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --data '{
+      "filterableAttributes": [
+        {
+          "attributePatterns": ["category", "brand"],
+          "features": {
+            "facetSearch": false,
+            "filter": { "equality": true, "comparison": false }
+          }
+        },
+        {
+          "attributePatterns": ["price"],
+          "features": {
+            "facetSearch": false,
+            "filter": { "equality": false, "comparison": true }
+          }
+        }
+      ]
+    }'
+performance_tuning_2: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --typo-tolerance '{"minWordSizeForTypos":{"oneTypo":6,"twoTypos":12}}'
+performance_tuning_3: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --typo-tolerance '{"disableOnAttributes":["sku","product_code"]}'
+performance_tuning_4: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products --search-cutoff-ms 500
+personalization_search_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --q 'wireless keyboard' \
+    --data '{
+      "personalize": {
+        "userContext": "The user prefers compact mechanical keyboards from Keychron or Logitech, with a mid-range budget and quiet keys for remote work."
+      }
+    }'
+personalize_ecommerce_search_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --q headphones \
+    --data '{
+      "personalize": {
+        "userContext": "Frequently buys electronics. Prefers Samsung, Sony. Budget-conscious shopper. Recently searched for wireless earbuds, portable speakers."
+      }
+    }'
+personalized_search_1: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{
+      "limit": 20,
+      "personalize": {
+        "userContext": "Enjoys hiking and camping, recently bought a two-person tent"
+      }
+    }' \
+    --queries '[
+      { "indexUid": "products", "q": "sleeping bag" },
+      { "indexUid": "guides", "q": "sleeping bag" }
+    ]'
+phrase_search_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --q '"star wars" "empire strikes"'
+placeholder_search_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --q ''
+placeholder_search_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q '' --filter 'genres = Action' --sort rating:desc
+placeholder_search_3: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q '' --facets genres,release_year
+placeholder_search_4: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q '' --limit 20 --offset 40
+ranking_score_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'batman dark knight' --show-ranking-score
+ranking_score_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'batman dark knight' --show-ranking-score \
+    --show-ranking-score-details
+recommendations_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --embedders '{
+      "movies-text": {
+        "source": "openAi",
+        "apiKey": "OPENAI_API_KEY",
+        "model": "text-embedding-3-small",
+        "documentTemplate": "A movie titled {{doc.title}} whose plot is: {{doc.overview}}"
+      }
+    }'
+recommendations_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q batman --hybrid '{"semanticRatio":0.5,"embedder":"movies-text"}'
+recommendations_3: |-
+  meili similar \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies --id 192 --embedder movies-text
+search_and_filter_together_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --filterable-attributes category,brand,price \
+    --sortable-attributes price
+search_with_different_filters_1: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "keyboard",
+        "filter": "category = electronics AND in_stock = true",
+        "sort": ["price:asc"],
+        "limit": 5
+      },
+      {
+        "indexUid": "articles",
+        "q": "keyboard",
+        "filter": "published_at > 1704067200",
+        "limit": 3
+      },
+      { "indexUid": "users", "q": "keyboard", "limit": 3 }
+    ]'
+search_with_different_filters_2: |-
+  meili multi-search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --federation '{}' \
+    --queries '[
+      {
+        "indexUid": "products",
+        "q": "keyboard",
+        "filter": "category = electronics"
+      },
+      {
+        "indexUid": "articles",
+        "q": "keyboard",
+        "filter": "published_at > 1704067200"
+      }
+    ]'
+search_with_different_filters_3: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --filterable-attributes category,price,in_stock \
+    --sortable-attributes price
+search_with_different_filters_4: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index articles \
+    --filterable-attributes published_at,topic
+search_with_snippets_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'american hero' --attributes-to-highlight title,overview
+search_with_snippets_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'american hero' --attributes-to-highlight title,overview \
+    --highlight-pre-tag '<mark>' --highlight-post-tag '</mark>'
+search_with_snippets_3: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q romance --attributes-to-crop overview --crop-length 20
+search_with_snippets_4: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q adventure --attributes-to-crop overview:30,tagline:10
+search_with_snippets_5: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'space adventure' \
+    --attributes-to-highlight title,overview \
+    --attributes-to-crop overview --crop-length 30 \
+    --highlight-pre-tag '<mark>' --highlight-post-tag '</mark>'
+sharding_search_by_shard_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q batman --filter '_shard = "shard-a"'
+sort_by_geo_point_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index restaurants \
+    --filter '_geoRadius(45.472735, 9.184019, 5000)' \
+    --data '{"sort":["_geoPoint(45.472735, 9.184019):asc"]}'
+twelvelabs_embedder_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --embedders '{
+      "marengo": {
+        "source": "rest",
+        "url": "https://api.twelvelabs.io/v1.3/embed-v2",
+        "headers": { "x-api-key": "<TWELVELABS_API_KEY>" },
+        "dimensions": 512,
+        "indexingFragments": {
+          "text": {
+            "value": {
+              "input_text": "A product named {{doc.name}}: {{doc.description}}"
+            }
+          },
+          "image": {
+            "value": {
+              "media_sources": [
+                { "media_type": "image", "url": "{{doc.image_url}}" }
+              ]
+            }
+          }
+        },
+        "searchFragments": {
+          "text": { "value": { "input_text": "{{q}}" } },
+          "image": {
+            "value": {
+              "media_sources": [
+                { "media_type": "image", "base64_string": "{{media.image.data}}" }
+              ]
+            }
+          },
+          "text_and_image": {
+            "value": {
+              "input_text": "{{media.composed.text}}",
+              "media_sources": [
+                { "media_type": "image", "base64_string": "{{media.composed.image}}" }
+              ]
+            }
+          }
+        },
+        "request": {
+          "input_type": "multi_input",
+          "model_name": "marengo3.5",
+          "multi_input": "{{fragment}}"
+        },
+        "response": { "data": [{ "embedding": "{{embedding}}" }] }
+      }
+    }'
+typo_tolerance_guide_5: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index products \
+    --typo-tolerance '{"disableOnNumbers":true}'
+use_geojson_format_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index neighborhoods \
+    --filter '_geoRadius(45.4700, 9.1880, 1000)'
+use_matching_strategy_1: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'batman dark knight' --matching-strategy last
+use_matching_strategy_2: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'batman dark knight' --matching-strategy all
+use_matching_strategy_3: |-
+  meili search \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index movies \
+    --q 'the dark knight rises' --matching-strategy frequency
+voyage_embedder_1: |-
+  meili settings update \
+    --project-url MEILISEARCH_URL --project-api-key API_KEY \
+    --index INDEX_NAME \
+    --embedders '{
+      "voyage": {
+        "source": "rest",
+        "apiKey": "<VOYAGE_API_KEY>",
+        "documentTemplate": "A product named '\''{{doc.name}}'\'': {{doc.description}}",
+        "url": "https://api.voyageai.com/v1/embeddings",
+        "request": {
+          "model": "voyage-4-lite",
+          "input": ["{{text}}", "{{..}}"]
+        },
+        "response": {
+          "data": [{ "embedding": "{{embedding}}" }, "{{..}}"]
+        }
+      }
+    }'
 management_list_organizations_1: |-
   meili organization list
 management_get_organization_1: |-
