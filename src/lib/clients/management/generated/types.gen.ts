@@ -928,6 +928,10 @@ export type RemoveProjectAddonErrors = {
      * Not Found
      */
     404: Error;
+    /**
+     * Unprocessable Content
+     */
+    422: Error;
 };
 
 export type RemoveProjectAddonError = RemoveProjectAddonErrors[keyof RemoveProjectAddonErrors];
@@ -936,7 +940,7 @@ export type RemoveProjectAddonResponses = {
     /**
      * Add-on removed
      */
-    202: Addon;
+    204: void;
 };
 
 export type RemoveProjectAddonResponse = RemoveProjectAddonResponses[keyof RemoveProjectAddonResponses];
@@ -1242,9 +1246,9 @@ export type DeleteSearchRuleErrors = {
      */
     404: Error;
     /**
-     * Unprocessable Content
+     * Locked
      */
-    422: Error;
+    423: Error;
 };
 
 export type DeleteSearchRuleError = DeleteSearchRuleErrors[keyof DeleteSearchRuleErrors];
@@ -1322,6 +1326,10 @@ export type UpdateSearchRuleErrors = {
      * Unprocessable Content
      */
     422: Error;
+    /**
+     * Locked
+     */
+    423: Error;
 };
 
 export type UpdateSearchRuleError = UpdateSearchRuleErrors[keyof UpdateSearchRuleErrors];
@@ -1357,9 +1365,9 @@ export type GetSearchRulesQuotaErrors = {
      */
     404: Error;
     /**
-     * Unprocessable Content
+     * Locked
      */
-    422: Error;
+    423: Error;
 };
 
 export type GetSearchRulesQuotaError = GetSearchRulesQuotaErrors[keyof GetSearchRulesQuotaErrors];
