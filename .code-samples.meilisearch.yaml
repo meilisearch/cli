@@ -709,7 +709,7 @@ filtering_update_settings_1: |-
   meili settings update \
     --project-url MEILISEARCH_URL --project-api-key API_KEY \
     --index movie_ratings \
-    --filterable-attributes genres,director,release_date,ratings
+    --filterable-attributes genres,director,release_date,rating
 facet_search_2: |-
   meili settings update \
     --project-url MEILISEARCH_URL --project-api-key API_KEY \
@@ -1304,7 +1304,7 @@ combine_filters_and_sort_1: |-
   meili settings update \
     --project-url MEILISEARCH_URL --project-api-key API_KEY \
     --index movies \
-    --filterable-attributes genres,release_date \
+    --filterable-attributes genres,release_date,rating \
     --sortable-attributes rating,release_date
 combine_filters_and_sort_2: |-
   meili search \
