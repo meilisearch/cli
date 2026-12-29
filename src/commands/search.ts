@@ -178,6 +178,8 @@ export default class Search extends BaseCommand {
 
     const params = readBodyWithFields(flags, fromFlags) as SearchParams;
 
-    await this.output(await this.meilisearch.index(flags.index).search(undefined, params));
+    const result = await this.meilisearch.index(flags.index).search(undefined, params);
+    await this.output(result);
+    this.searchHasHits = Array.isArray(result.hits) && result.hits.length > 0;
   }
 }

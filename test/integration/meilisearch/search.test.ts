@@ -43,6 +43,15 @@ describe.skipIf(!meilisearchUp)("meili search against a real Meilisearch", () =>
     expect(body.estimatedTotalHits).toBe(2);
   });
 
+  it("keeps an empty guide search successful and its label out of the response", async () => {
+    const result = await runBinary(["search", "--index", uid, "--q", "unmatched", ...project], {
+      MEILI_INTEGRATION: "react",
+    });
+    expect(result.exitCode).toBe(0);
+    expect(JSON.parse(result.stdout).hits).toEqual([]);
+    expect(result.stdout).not.toMatch(/integration_guide|search_has_hits|react/);
+  });
+
   it("returns every document for a placeholder search", async () => {
     const result = await runBinary(["search", "--index", uid, ...project]);
     expect(result.exitCode).toBe(0);

@@ -69,6 +69,8 @@ ENVIRONMENT VARIABLES
   MEILI_CONFIG        Config file path. Default ~/.config/meili/config.json.
                       Give each agent its own file, read-only.
   MEILI_TIMEOUT       Default --timeout for --wait.
+  MEILI_INTEGRATION   Optional guide ID for version and search analytics.
+                      Unknown IDs are ignored.
   MEILI_NO_ANALYTICS  \`true\` or \`1\` turns off the anonymous usage data the CLI
                       sends. \`DO_NOT_TRACK=1\` and \`CI\` turn it off too.
   MEILI_JSON          \`true\` or \`1\` prints compact JSON, like --json.

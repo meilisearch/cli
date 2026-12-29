@@ -21,6 +21,7 @@ export const ENV = {
   MANAGEMENT_CLIENT_ID: "MEILI_MANAGEMENT_CLIENT_ID",
   MANAGEMENT_DASHBOARD_URL: "MEILI_MANAGEMENT_DASHBOARD_URL",
   TIMEOUT: "MEILI_TIMEOUT",
+  INTEGRATION: "MEILI_INTEGRATION",
   NO_ANALYTICS: "MEILI_NO_ANALYTICS",
   JSON: "MEILI_JSON",
   NO_COLOR: "NO_COLOR",
@@ -76,6 +77,10 @@ export const ENV_VARS: ReadonlyArray<{
     development: true,
   },
   { name: ENV.TIMEOUT, description: "Default --timeout for --wait.", flag: "timeout" },
+  {
+    name: ENV.INTEGRATION,
+    description: "Optional guide ID for version and search analytics. Unknown IDs are ignored.",
+  },
   {
     name: ENV.NO_ANALYTICS,
     description:
