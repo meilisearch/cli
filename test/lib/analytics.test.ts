@@ -58,6 +58,52 @@ function analyticsEnv(overrides: Record<string, string> = {}): Record<string, st
 const health = ["--project-url", MEILISEARCH_URL];
 
 describe("analytics", () => {
+  it.each([
+    ["react", true],
+    ["docker", false],
+    ["private-input", true],
+    [undefined, true],
+  ] as const)("reports only known guide IDs and a hit indicator (%s, %s)", async (guide, hit) => {
+    server.use(meilisearchHandlers.search(hit ? [{ id: 1, title: "private-document" }] : []));
+    const batches = posthog();
+    const env = analyticsEnv();
+    env.MEILI_INTEGRATION = guide;
+    const result = await runCli(
+      ["search", "--index", "movies", "--q", "private-query", ...health],
+      { env },
+    );
+    expect(result.exitCode).toBe(0);
+    const event = batches[0]?.batch[0];
+    expect(event?.event).toBe("cli_command_run");
+    const known = guide === "react" || guide === "docker";
+    expect(event?.properties.integration_guide).toBe(known ? guide : undefined);
+    expect(event?.properties.search_has_hits).toBe(known ? hit : undefined);
+    expect(JSON.stringify(batches)).not.toMatch(/private-|movies/);
+  });
+
+  it("does not mark a failed guide search as a result", async () => {
+    const batches = posthog();
+    const env = analyticsEnv({ MEILI_INTEGRATION: "react" });
+    const result = await runCli(["search", ...health], { env });
+    expect(result.exitCode).not.toBe(0);
+    const props = batches[0]?.batch[0]?.properties;
+    expect(props?.integration_guide).toBe("react");
+    expect(props?.exit_code).toBe(result.exitCode);
+    expect(props?.search_has_hits).toBeUndefined();
+  });
+
+  it("limits the guide to version and search and respects opt-out", async () => {
+    const batches = posthog();
+    const env = analyticsEnv({ MEILI_INTEGRATION: "cli" });
+    await runCli(["version"], { env });
+    await runCli(["config", "list"], { env });
+    await runCli(["version"], { env: { ...env, MEILI_NO_ANALYTICS: "1" } });
+    expect(batches).toHaveLength(2);
+    expect(batches[0]?.batch[0]?.properties.integration_guide).toBe("cli");
+    expect(batches[0]?.batch[0]?.properties.search_has_hits).toBeUndefined();
+    expect(batches[1]?.batch[0]?.properties.integration_guide).toBeUndefined();
+  });
+
   it("sends one cli_command_run with the names of the flags, never their values", async () => {
     server.use(meilisearchHandlers.indexes([]));
     const batches = posthog();

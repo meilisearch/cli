@@ -147,6 +147,61 @@ export function agentOf(env: Env): string | undefined {
   return AGENTS.find(([, detect]) => detect(env))?.[0];
 }
 
+// Only public catalog IDs can cross the analytics boundary.
+const guides = new Set([
+  "ai-sdk",
+  "angular",
+  "autocomplete",
+  "cli",
+  "dart",
+  "django",
+  "docker",
+  "docsearch",
+  "dotnet",
+  "drupal",
+  "elasticsearch",
+  "fastapi",
+  "firebase",
+  "flutter",
+  "go",
+  "importer",
+  "instantsearch",
+  "java",
+  "javascript",
+  "kafka",
+  "kestra",
+  "kubernetes",
+  "langchain",
+  "laravel",
+  "mcp",
+  "meilisync",
+  "mongodb",
+  "nextjs",
+  "nuxt",
+  "opensearch",
+  "php",
+  "postgresql",
+  "postman",
+  "python",
+  "rails",
+  "react",
+  "ruby",
+  "rust",
+  "s3",
+  "shopify",
+  "strapi",
+  "swift",
+  "symfony",
+  "vercel",
+  "vue",
+  "wordpress",
+]);
+
+export function integrationOf(env: Env): string | undefined {
+  const id = env[ENV.INTEGRATION];
+  return id !== undefined && guides.has(id) ? id : undefined;
+}
+
 /** How the CLI at `root`, oclif's `config.root`, was installed (ADR 0017). */
 export function installMethod(root: string): string {
   // An archive brings its own Node, inside the CLI's folder.

@@ -6,7 +6,14 @@
  */
 import { Command, Errors, Flags, type Interfaces } from "@oclif/core";
 import type { EnqueuedTask, Meilisearch, Task } from "meilisearch";
-import { flagNames, installMethod, sendAnalytics, targetOf, track } from "./analytics.js";
+import {
+  flagNames,
+  installMethod,
+  integrationOf,
+  sendAnalytics,
+  targetOf,
+  track,
+} from "./analytics.js";
 import { getMe } from "./clients/management/generated/sdk.gen.js";
 import { createManagementClient, type ManagementClient } from "./clients/management.js";
 import { createMeilisearchClient } from "./clients/meilisearch.js";
@@ -344,6 +351,7 @@ export abstract class BaseCommand extends Command {
   private readonly startedAt = performance.now();
   /** The code the command exits with, kept for its `cli_command_run` event. */
   private exitCode = 0;
+  protected searchHasHits?: boolean;
   /** The kind of instance the connection flags name, kept for the same event. */
   private target?: ReturnType<typeof targetOf>;
 
@@ -371,7 +379,11 @@ export abstract class BaseCommand extends Command {
     const declared = { ...this.ctor.baseFlags, ...this.ctor.flags };
     const errorCode = failed ? toRenderedError(error).body.code : undefined;
     const usage = errorCode === "cli_usage" ? usageError(error, Object.keys(declared)) : undefined;
+    const guide =
+      this.id === "version" || this.id === "search" ? integrationOf(this.env) : undefined;
     track("cli_command_run", {
+      integration_guide: guide,
+      search_has_hits: guide ? this.searchHasHits : undefined,
       flags: flagNames(this.argv, declared),
       exit_code: this.exitCode,
       error_code: errorCode,
